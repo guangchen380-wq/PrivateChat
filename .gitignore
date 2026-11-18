@@ -7,6 +7,9 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.production.example
+infra/static/
+infra/backups/
 
 # Prisma 生成的客户端
 apps/api/src/generated/

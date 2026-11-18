@@ -1,0 +1,29 @@
+# 生产 API 镜像。在仓库根目录：docker build -f infra/docker/Dockerfile.api -t privatechat-api .
+FROM node:24-bookworm-slim
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 make g++ openssl ca-certificates libvips42 \
+  && rm -rf /var/lib/apt/lists/* \
+  && corepack enable
+
+WORKDIR /repo
+
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json tsconfig.base.json ./
+COPY packages/shared packages/shared
+COPY apps/api apps/api
+COPY infra/docker/docker-entrypoint-api.sh /entrypoint.sh
+
+# prisma.config 构建期需要 DATABASE_URL；运行时用 compose 注入真实连接串
+ENV DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
+
+RUN chmod +x /entrypoint.sh \
+  && pnpm install --frozen-lockfile --filter @privatechat/api... \
+  && pnpm --filter @privatechat/shared build \
+  && pnpm --filter @privatechat/api build
+
+WORKDIR /repo/apps/api
+ENV NODE_ENV=production
+
+EXPOSE 3000
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["node", "--enable-source-maps", "dist/main.js"]

@@ -1,0 +1,47 @@
+# 生产环境入口：由 Caddy 自动 HTTPS，静态前端 + 反代 /api 与 WebSocket。
+# 环境变量（docker-compose）：CUSTOMER_DOMAIN、ADMIN_DOMAIN、ACME_EMAIL
+
+{
+	email {$ACME_EMAIL}
+}
+
+(csp) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' wss:; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+	}
+}
+
+(api_proxy) {
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle /socket.io* {
+		reverse_proxy api:3000
+	}
+}
+
+{$CUSTOMER_DOMAIN} {
+	import csp
+	encode gzip zstd
+	import api_proxy
+	handle {
+		root * /srv/customer
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+{$ADMIN_DOMAIN} {
+	import csp
+	encode gzip zstd
+	import api_proxy
+	handle {
+		root * /srv/admin
+		try_files {path} /index.html
+		file_server
+	}
+}

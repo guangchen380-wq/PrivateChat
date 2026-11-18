@@ -57,7 +57,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['scripts/**/*.mjs', 'apps/*/scripts/**/*.mjs', 'apps/api/src/cli/**/*.ts'],
+    files: [
+      'scripts/**/*.mjs',
+      'infra/scripts/**/*.mjs',
+      'apps/*/scripts/**/*.mjs',
+      'apps/api/src/cli/**/*.ts',
+    ],
     rules: { 'no-console': 'off' },
   },
   prettier,

@@ -19,7 +19,13 @@
     "dev:web": "pnpm --filter @privatechat/web dev",
     "dev:admin": "pnpm --filter @privatechat/admin dev",
     "db:up": "docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d --wait",
-    "db:down": "docker compose -f infra/docker-compose.dev.yml --env-file infra/.env down"
+    "db:down": "docker compose -f infra/docker-compose.dev.yml --env-file infra/.env down",
+    "prod:static": "node infra/scripts/prepare-static.mjs",
+    "prod:up": "docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.production up -d --build",
+    "prod:down": "docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.production down",
+    "prod:backup": "node infra/scripts/backup-database.mjs",
+    "verify:caddy": "node infra/scripts/verify-caddyfile.mjs",
+    "check:secrets": "node infra/scripts/check-secrets-in-repo.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

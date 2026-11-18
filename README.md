@@ -53,3 +53,13 @@
 | `pnpm db:down`        | 停止数据库（数据保留）                           |
 
 接口测试只使用 `privatechat_test` 库，不会写入开发库。
+
+## 生产部署
+
+详见 [docs/runbook-production.md](docs/runbook-production.md)。概要：
+
+1. 填写 `infra/.env.production` 与 `apps/api/.env.production`（由 example 复制）
+2. `pnpm prod:static` → `pnpm prod:up`
+3. 定时 `pnpm prod:backup`（可选异地 S3）
+
+生产栈：PostgreSQL + API 容器 + Caddy（HTTPS、双域名静态站与反代）。

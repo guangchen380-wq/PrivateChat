@@ -18,14 +18,14 @@
 
 ## 2. 检查结果
 
-| 检查                  | 结果                                    |
-| --------------------- | --------------------------------------- |
-| `pnpm format:check`   | 通过                                    |
-| `pnpm lint`           | 通过                                    |
-| `pnpm typecheck`      | 通过                                    |
+| 检查                  | 结果                                               |
+| --------------------- | -------------------------------------------------- |
+| `pnpm format:check`   | 通过                                               |
+| `pnpm lint`           | 通过                                               |
+| `pnpm typecheck`      | 通过                                               |
 | `pnpm test`           | 通过：**212** 个（+6；共享 56 / web 12 / admin 5） |
-| `pnpm build`          | 通过                                    |
-| `pnpm check:external` | 通过                                    |
+| `pnpm build`          | 通过                                               |
+| `pnpm check:external` | 通过                                               |
 
 ### PRD 7.x 对照
 
