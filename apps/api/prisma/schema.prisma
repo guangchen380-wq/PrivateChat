@@ -1,0 +1,11 @@
+// 数据库结构从 Phase 2 开始逐步添加；所有变更必须通过迁移文件进行。
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}

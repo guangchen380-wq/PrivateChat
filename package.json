@@ -1,0 +1,35 @@
+{
+  "name": "privatechat",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.21.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build:packages": "pnpm --filter \"./packages/**\" build",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm build:packages && pnpm -r typecheck",
+    "test": "pnpm build:packages && pnpm -r test",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:external": "node scripts/check-no-external.mjs",
+    "dev:api": "pnpm --filter @privatechat/api dev",
+    "dev:web": "pnpm --filter @privatechat/web dev",
+    "dev:admin": "pnpm --filter @privatechat/admin dev",
+    "db:up": "docker compose -f infra/docker-compose.dev.yml --env-file infra/.env up -d --wait",
+    "db:down": "docker compose -f infra/docker-compose.dev.yml --env-file infra/.env down"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.2",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0"
+  }
+}

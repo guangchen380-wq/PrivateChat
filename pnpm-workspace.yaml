@@ -1,0 +1,16 @@
+packages:
+  - apps/*
+  - packages/*
+
+engineStrict: true
+
+# 本机到 npm 官方源的网络较慢，放宽超时与重试，降低并发
+fetchTimeout: 300000
+fetchRetries: 5
+networkConcurrency: 4
+
+# 只允许以下依赖执行安装脚本（下载或编译本机二进制文件）
+allowBuilds:
+  '@prisma/engines': true
+  '@swc/core': true
+  prisma: true

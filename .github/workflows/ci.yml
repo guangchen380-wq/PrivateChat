@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: privatechat
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: privatechat_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U privatechat -d privatechat_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://privatechat:ci-only-password@127.0.0.1:5432/privatechat_test
+      DATABASE_URL_TEST: postgresql://privatechat:ci-only-password@127.0.0.1:5432/privatechat_test
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm check:external
+      - run: pnpm audit --prod --audit-level high

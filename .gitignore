@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# 环境变量与密钥：只提交 .env.example
+.env
+.env.*
+!.env.example
+
+# Prisma 生成的客户端
+apps/api/src/generated/
+
+# 日志与系统文件
+*.log
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.idea/
+.vscode/*
+!.vscode/extensions.json
