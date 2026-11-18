@@ -1,0 +1,58 @@
+import { Button } from '@privatechat/ui';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
+import { apiGet, apiPut } from '../lib/api.js';
+import { loadPrefs, savePrefs } from '../lib/prefs.js';
+import { useAdminAuth } from '../providers/AdminAuthProvider.js';
+
+export function SettingsPage() {
+  const auth = useAdminAuth();
+  const [registrationOpen, setRegistrationOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => loadPrefs().soundEnabled);
+
+  useEffect(() => {
+    void apiGet<{ open: boolean }>('/api/a/settings/registration').then((s) =>
+      setRegistrationOpen(s.open),
+    );
+  }, []);
+
+  const toggleRegistration = () => {
+    void apiPut('/api/a/settings/registration', { open: !registrationOpen }).then(() =>
+      setRegistrationOpen((v) => !v),
+    );
+  };
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-lg flex-col gap-6 px-6 py-10">
+      <Link to="/" className="text-sm text-slate-700 underline">
+        返回收件箱
+      </Link>
+      <h1 className="text-2xl font-semibold">系统设置</h1>
+      <section className="rounded border border-slate-200 p-4">
+        <h2 className="font-medium">客户注册</h2>
+        <p className="mt-1 text-sm text-slate-600">当前：{registrationOpen ? '开放' : '已关闭'}</p>
+        <Button type="button" className="mt-3" onClick={toggleRegistration}>
+          {registrationOpen ? '关闭注册' : '开放注册'}
+        </Button>
+      </section>
+      <section className="rounded border border-slate-200 p-4">
+        <h2 className="font-medium">新消息提示音</h2>
+        <label className="mt-2 flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={soundEnabled}
+            onChange={(e) => {
+              const on = e.target.checked;
+              savePrefs({ soundEnabled: on, soundPromptSeen: true });
+              setSoundEnabled(on);
+            }}
+          />
+          开启提示音
+        </label>
+      </section>
+      <Button type="button" variant="secondary" onClick={() => void auth.logout()}>
+        退出登录
+      </Button>
+    </main>
+  );
+}

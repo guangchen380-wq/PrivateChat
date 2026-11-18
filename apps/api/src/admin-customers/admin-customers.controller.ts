@@ -15,13 +15,16 @@ import {
 import {
   type AdminCustomerDetail,
   type AdminCustomerListResponse,
+  type AdminCustomerNote,
   type AdminCustomerSession,
   adminUpdateCustomerRequestSchema,
+  createAdminNoteRequestSchema,
   customerListQuerySchema,
   deleteCustomerRequestSchema,
   disableCustomerRequestSchema,
   type PasswordResetResponse,
   type RecoveryLinkResponse,
+  updateAdminNoteRequestSchema,
 } from '@privatechat/shared';
 import type { Request } from 'express';
 import type { z } from 'zod';
@@ -114,6 +117,46 @@ export class AdminCustomersController {
     @Req() req: Request,
   ): Promise<RecoveryLinkResponse> {
     return this.customers.createRecoveryLink(auth.admin.id, id, requestMeta(req).ip);
+  }
+
+  @Get(':id/notes')
+  listNotes(@Param('id', uuidParam()) id: string): Promise<AdminCustomerNote[]> {
+    return this.customers.listNotes(id);
+  }
+
+  @Post(':id/notes')
+  @HttpCode(HttpStatus.CREATED)
+  createNote(
+    @CurrentAdmin() auth: AdminAuth,
+    @Param('id', uuidParam()) id: string,
+    @Body(new ZodPipe(createAdminNoteRequestSchema))
+    body: z.output<typeof createAdminNoteRequestSchema>,
+    @Req() req: Request,
+  ): Promise<AdminCustomerNote> {
+    return this.customers.createNote(auth.admin.id, id, body, requestMeta(req).ip);
+  }
+
+  @Patch(':id/notes/:noteId')
+  updateNote(
+    @CurrentAdmin() auth: AdminAuth,
+    @Param('id', uuidParam()) id: string,
+    @Param('noteId', uuidParam()) noteId: string,
+    @Body(new ZodPipe(updateAdminNoteRequestSchema))
+    body: z.output<typeof updateAdminNoteRequestSchema>,
+    @Req() req: Request,
+  ): Promise<AdminCustomerNote> {
+    return this.customers.updateNote(auth.admin.id, id, noteId, body, requestMeta(req).ip);
+  }
+
+  @Delete(':id/notes/:noteId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteNote(
+    @CurrentAdmin() auth: AdminAuth,
+    @Param('id', uuidParam()) id: string,
+    @Param('noteId', uuidParam()) noteId: string,
+    @Req() req: Request,
+  ): Promise<void> {
+    await this.customers.deleteNote(auth.admin.id, id, noteId, requestMeta(req).ip);
   }
 
   @Get(':id/sessions')

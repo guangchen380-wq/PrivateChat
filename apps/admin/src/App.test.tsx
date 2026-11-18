@@ -1,58 +1,38 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { App } from './App.js';
+import { AdminAuthProvider } from './providers/AdminAuthProvider.js';
 
-function mockFetch(impl: () => Promise<Response>) {
-  vi.stubGlobal('fetch', vi.fn(impl));
-}
+vi.mock('./lib/api.js', () => ({
+  apiGet: vi.fn().mockRejectedValue(new Error('未登录')),
+  apiPost: vi.fn(),
+  apiPatch: vi.fn(),
+  apiDelete: vi.fn(),
+  apiPut: vi.fn(),
+  apiFetch: vi.fn(),
+  apiUpload: vi.fn(),
+  ApiError: class ApiError extends Error {},
+}));
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
-
-function renderApp() {
+function renderAt(path: string) {
   render(
-    <MemoryRouter initialEntries={['/']}>
-      <App />
+    <MemoryRouter initialEntries={[path]}>
+      <AdminAuthProvider>
+        <App />
+      </AdminAuthProvider>
     </MemoryRouter>,
   );
 }
 
-describe('admin system status', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
+describe('admin routes', () => {
+  it('shows login at /login', async () => {
+    renderAt('/login');
+    expect(await screen.findByRole('heading', { name: '运营后台登录' })).toBeInTheDocument();
   });
 
-  it('shows healthy when the API reports the database up', async () => {
-    mockFetch(() =>
-      Promise.resolve(
-        jsonResponse({ status: 'ok', database: 'up', timestamp: new Date().toISOString() }),
-      ),
-    );
-    renderApp();
-    expect(await screen.findByText('服务正常')).toBeInTheDocument();
-  });
-
-  it('shows a warning when the database is down', async () => {
-    mockFetch(() =>
-      Promise.resolve(
-        jsonResponse(
-          { status: 'degraded', database: 'down', timestamp: new Date().toISOString() },
-          503,
-        ),
-      ),
-    );
-    renderApp();
-    expect(await screen.findByText('数据库未连接')).toBeInTheDocument();
-  });
-
-  it('shows an error when the API cannot be reached', async () => {
-    mockFetch(() => Promise.reject(new TypeError('Failed to fetch')));
-    renderApp();
-    expect(await screen.findByText('无法连接服务器')).toBeInTheDocument();
+  it('redirects unauthenticated / to login', async () => {
+    renderAt('/');
+    expect(await screen.findByRole('heading', { name: '运营后台登录' })).toBeInTheDocument();
   });
 });

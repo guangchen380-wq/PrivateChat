@@ -41,6 +41,24 @@ export const registrationSettingRequestSchema = z.object({
   open: z.boolean(),
 });
 
+const noteContent = z.string().trim().min(1, '备注不能为空').max(2000, '备注不能超过 2000 字');
+
+export const createAdminNoteRequestSchema = z.object({
+  content: noteContent,
+});
+
+export const updateAdminNoteRequestSchema = z.object({
+  content: noteContent,
+});
+
+export interface AdminCustomerNote {
+  id: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  authorDisplayName: string;
+}
+
 export interface AdminCustomerSummary {
   id: string;
   loginCode: string;

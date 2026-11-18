@@ -2,9 +2,12 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   type AdminCustomerDetail,
   type AdminCustomerListResponse,
+  type AdminCustomerNote,
   type AdminCustomerSession,
   type AdminCustomerSummary,
   adminUpdateCustomerRequestSchema,
+  createAdminNoteRequestSchema,
+  updateAdminNoteRequestSchema,
   CUSTOMER_LIST_PAGE_SIZE,
   customerListQuerySchema,
   ErrorCode,
@@ -402,6 +405,122 @@ export class AdminCustomersService {
           targetId: customerId,
           ip,
           metadata: { sessionId },
+        },
+        tx,
+      );
+    });
+  }
+
+  async listNotes(customerId: string): Promise<AdminCustomerNote[]> {
+    await this.findOrThrow(customerId);
+    const rows = await this.prisma.customerNote.findMany({
+      where: { customerId },
+      orderBy: { createdAt: 'desc' },
+      include: { adminUser: { select: { displayName: true } } },
+    });
+    return rows.map((n) => ({
+      id: n.id,
+      content: n.content,
+      createdAt: n.createdAt.toISOString(),
+      updatedAt: n.updatedAt.toISOString(),
+      authorDisplayName: n.adminUser.displayName,
+    }));
+  }
+
+  async createNote(
+    adminId: string,
+    customerId: string,
+    body: z.output<typeof createAdminNoteRequestSchema>,
+    ip: string,
+  ): Promise<AdminCustomerNote> {
+    const customer = await this.findOrThrow(customerId);
+    const note = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.customerNote.create({
+        data: { customerId: customer.id, adminUserId: adminId, content: body.content },
+        include: { adminUser: { select: { displayName: true } } },
+      });
+      await this.audit.log(
+        {
+          actorType: 'admin',
+          actorId: adminId,
+          action: 'customer.note_created',
+          targetType: 'customer',
+          targetId: customerId,
+          ip,
+          metadata: { noteId: created.id },
+        },
+        tx,
+      );
+      return created;
+    });
+    return {
+      id: note.id,
+      content: note.content,
+      createdAt: note.createdAt.toISOString(),
+      updatedAt: note.updatedAt.toISOString(),
+      authorDisplayName: note.adminUser.displayName,
+    };
+  }
+
+  async updateNote(
+    adminId: string,
+    customerId: string,
+    noteId: string,
+    body: z.output<typeof updateAdminNoteRequestSchema>,
+    ip: string,
+  ): Promise<AdminCustomerNote> {
+    await this.findOrThrow(customerId);
+    const existing = await this.prisma.customerNote.findFirst({
+      where: { id: noteId, customerId },
+      include: { adminUser: { select: { displayName: true } } },
+    });
+    if (!existing) throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+    const note = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.customerNote.update({
+        where: { id: noteId },
+        data: { content: body.content },
+        include: { adminUser: { select: { displayName: true } } },
+      });
+      await this.audit.log(
+        {
+          actorType: 'admin',
+          actorId: adminId,
+          action: 'customer.note_updated',
+          targetType: 'customer',
+          targetId: customerId,
+          ip,
+          metadata: { noteId },
+        },
+        tx,
+      );
+      return updated;
+    });
+    return {
+      id: note.id,
+      content: note.content,
+      createdAt: note.createdAt.toISOString(),
+      updatedAt: note.updatedAt.toISOString(),
+      authorDisplayName: note.adminUser.displayName,
+    };
+  }
+
+  async deleteNote(adminId: string, customerId: string, noteId: string, ip: string): Promise<void> {
+    await this.findOrThrow(customerId);
+    const existing = await this.prisma.customerNote.findFirst({
+      where: { id: noteId, customerId },
+    });
+    if (!existing) throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.customerNote.delete({ where: { id: noteId } });
+      await this.audit.log(
+        {
+          actorType: 'admin',
+          actorId: adminId,
+          action: 'customer.note_deleted',
+          targetType: 'customer',
+          targetId: customerId,
+          ip,
+          metadata: { noteId },
         },
         tx,
       );

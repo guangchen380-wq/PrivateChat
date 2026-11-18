@@ -379,6 +379,70 @@ describe('customer sessions (operator view)', () => {
   });
 });
 
+describe('ADM-03: unread filter and sort', () => {
+  it('lists only customers with admin unread when unreadOnly=true', async () => {
+    const a = await registerCustomer(t, { nickname: '未读甲' });
+    const b = await registerCustomer(t, { nickname: '安静乙' });
+    const custA = customerBrowser(t, nextIp());
+    await custA.post('/api/c/auth/login', {
+      loginCode: a.loginCode,
+      password: STRONG_PASSWORD,
+      timezone: 'UTC',
+    });
+    expect(
+      (
+        await custA.post('/api/c/messages', {
+          clientMessageId: crypto.randomUUID(),
+          kind: 'text',
+          text: 'hello',
+        })
+      ).status,
+    ).toBe(201);
+
+    const unreadList = await ops.get('/api/a/customers?unreadOnly=true');
+    const ids = unreadList.body.items.map((c: { id: string }) => c.id);
+    expect(ids).toContain(a.customerId);
+    expect(ids).not.toContain(b.customerId);
+
+    const byMsg = await ops.get('/api/a/customers?sort=lastMessage');
+    expect(byMsg.body.items[0]?.id).toBe(a.customerId);
+  });
+});
+
+describe('ADM-04: internal notes', () => {
+  it('supports CRUD and is invisible to customer APIs', async () => {
+    const { customerId, loginCode } = await registerCustomer(t);
+    const created = await ops.post(`/api/a/customers/${customerId}/notes`, {
+      content: 'VIP 客户',
+    });
+    expect(created.status).toBe(201);
+    const noteId: string = created.body.id;
+    expect((await ops.get(`/api/a/customers/${customerId}/notes`)).body).toHaveLength(1);
+
+    const patched = await ops.patch(`/api/a/customers/${customerId}/notes/${noteId}`, {
+      content: 'VIP 客户（已更新）',
+    });
+    expect(patched.body.content).toBe('VIP 客户（已更新）');
+
+    expect((await ops.delete(`/api/a/customers/${customerId}/notes/${noteId}`)).status).toBe(204);
+    expect((await ops.get(`/api/a/customers/${customerId}/notes`)).body).toHaveLength(0);
+
+    const cust = customerBrowser(t, nextIp());
+    expect((await cust.get('/api/c/me')).status).toBe(401);
+    await cust.post('/api/c/auth/login', {
+      loginCode,
+      password: STRONG_PASSWORD,
+      timezone: 'UTC',
+    });
+    const paths = ['/api/c/me', '/api/c/conversation', '/api/c/messages?limit=5'];
+    for (const path of paths) {
+      const text = JSON.stringify((await cust.get(path)).body);
+      expect(text).not.toContain('VIP');
+      expect(text).not.toContain('note');
+    }
+  });
+});
+
 describe('AUTH-08/18: registration switch and audit log', () => {
   it('toggles registration and records every sensitive action without secrets', async () => {
     expect((await ops.put('/api/a/settings/registration', { open: false })).body).toEqual({
