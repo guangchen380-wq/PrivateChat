@@ -3,5 +3,7 @@ export * from './auth.js';
 export * from './errors.js';
 export * from './health.js';
 export * from './login-code.js';
+export * from './messages.js';
+export * from './socket-events.js';
 export * from './password-rules.js';
 export * from './profile-fields.js';

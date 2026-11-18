@@ -8,6 +8,7 @@ import type {
   Prisma,
   SessionRevokeReason,
 } from '../generated/prisma/client.js';
+import { RealtimeHub } from '../chat/realtime.hub.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { describeDevice } from '../security/device-type.js';
 import { generateToken, sha256Hex } from '../security/tokens.js';
@@ -37,6 +38,7 @@ export class AdminSessionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
+    private readonly realtime: RealtimeHub,
   ) {}
 
   async createPending(adminUserId: string, meta: RequestMeta): Promise<IssuedAdminSession> {
@@ -143,6 +145,9 @@ export class AdminSessionService {
       where: { id: sessionId, adminUserId, revokedAt: null },
       data: { revokedAt: this.clock.now(), revokeReason: reason },
     });
+    if (result.count === 1 && db === this.prisma) {
+      this.realtime.disconnectAdminSession(sessionId, reason);
+    }
     return result.count === 1;
   }
 
@@ -160,6 +165,9 @@ export class AdminSessionService {
       },
       data: { revokedAt: this.clock.now(), revokeReason: reason },
     });
+    if (db === this.prisma) {
+      this.realtime.disconnectAdminByUserId(adminUserId, reason, exceptSessionId);
+    }
     return result.count;
   }
 

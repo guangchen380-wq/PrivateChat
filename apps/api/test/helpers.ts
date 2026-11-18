@@ -3,6 +3,9 @@ import { Test } from '@nestjs/testing';
 import request, { type Response } from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
+import { SocketIoAdapter } from '../src/chat/socket-io.adapter.js';
+import { APP_CONFIG } from '../src/config/config.module.js';
+import type { AppConfig } from '../src/config/env.schema.js';
 import { Clock } from '../src/common/clock.js';
 import { ADMIN_COOKIE, CUSTOMER_COOKIE } from '../src/common/http.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -32,6 +35,8 @@ export interface TestApp {
   app: NestExpressApplication;
   clock: FakeClock;
   prisma: PrismaService;
+  /** E2E Socket.IO 客户端连接用（createTestApp 内 listen(0) 分配） */
+  port: number;
   close(): Promise<void>;
 }
 
@@ -47,10 +52,14 @@ export async function createTestApp(
   }
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ bufferLogs: true });
+  app.useWebSocketAdapter(new SocketIoAdapter(app, app.get<AppConfig>(APP_CONFIG)));
   configureApp(app);
   await app.init();
+  await app.listen(0, '127.0.0.1');
+  const addr = app.getHttpServer().address();
+  const port = typeof addr === 'object' && addr && 'port' in addr ? addr.port : 3000;
   const prisma = app.get(PrismaService);
-  return { app, clock, prisma, close: () => app.close() };
+  return { app, clock, prisma, port, close: () => app.close() };
 }
 
 /** 清空所有业务表（只在测试库上执行，库名在 setup-e2e 中已校验）。 */

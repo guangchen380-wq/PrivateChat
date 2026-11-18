@@ -8,6 +8,7 @@ import type {
   Prisma,
   SessionRevokeReason,
 } from '../generated/prisma/client.js';
+import { RealtimeHub } from '../chat/realtime.hub.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { describeDevice } from '../security/device-type.js';
 import { generateToken, sha256Hex } from '../security/tokens.js';
@@ -35,6 +36,7 @@ export class CustomerSessionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
+    private readonly realtime: RealtimeHub,
   ) {}
 
   async create(db: Db, customerId: string, meta: RequestMeta): Promise<IssuedSession> {
@@ -114,6 +116,9 @@ export class CustomerSessionService {
       where: { id: sessionId, customerId, ...this.activeFilter(now) },
       data: { revokedAt: now, revokeReason: reason },
     });
+    if (result.count === 1 && db === this.prisma) {
+      this.realtime.disconnectCustomerBySession(sessionId, reason);
+    }
     return result.count === 1;
   }
 
@@ -131,6 +136,9 @@ export class CustomerSessionService {
       },
       data: { revokedAt: this.clock.now(), revokeReason: reason },
     });
+    if (db === this.prisma) {
+      this.realtime.disconnectCustomerByCustomerId(customerId, reason, exceptSessionId);
+    }
     return result.count;
   }
 

@@ -5,6 +5,9 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap.js';
+import { SocketIoAdapter } from '../src/chat/socket-io.adapter.js';
+import { APP_CONFIG } from '../src/config/config.module.js';
+import type { AppConfig } from '../src/config/env.schema.js';
 
 describe('API (e2e)', () => {
   let app: NestExpressApplication;
@@ -12,6 +15,7 @@ describe('API (e2e)', () => {
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ bufferLogs: true });
+    app.useWebSocketAdapter(new SocketIoAdapter(app, moduleRef.get<AppConfig>(APP_CONFIG)));
     configureApp(app);
     await app.init();
   });

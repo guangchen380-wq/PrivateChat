@@ -46,6 +46,20 @@ enum ActorType {
   @@map("actor_type")
 }
 
+enum MessageSenderType {
+  customer
+  admin
+
+  @@map("message_sender_type")
+}
+
+enum MessageKind {
+  text
+  image
+
+  @@map("message_kind")
+}
+
 model Customer {
   id                 String         @id @default(uuid(7)) @db.Uuid
   loginCode          String         @unique @map("login_code") @db.VarChar(11)
@@ -103,6 +117,7 @@ model AdminUser {
   deletedCustomers      Customer[]              @relation("CustomerDeletedBy")
   createdRecoveryTokens CustomerRecoveryToken[]
   updatedSystemSettings SystemSetting[]
+  sentMessages          Message[]
 
   @@map("admin_users")
 }
@@ -244,8 +259,31 @@ model Conversation {
   createdAt            DateTime  @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  customer Customer @relation(fields: [customerId], references: [id])
+  customer Customer  @relation(fields: [customerId], references: [id])
+  messages Message[]
 
   @@index([lastMessageAt(sort: Desc)])
   @@map("conversations")
+}
+
+model Message {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  conversationId  String            @map("conversation_id") @db.Uuid
+  seq             BigInt
+  senderType      MessageSenderType @map("sender_type")
+  senderAdminId   String?           @map("sender_admin_id") @db.Uuid
+  clientMessageId String            @map("client_message_id") @db.Uuid
+  kind            MessageKind
+  textContent     String?           @map("text_content")
+  /// Phase 4 图片消息关联；Phase 3 仅文字，字段预留
+  attachmentId    String?           @map("attachment_id") @db.Uuid
+  createdAt       DateTime          @map("created_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  senderAdmin  AdminUser?   @relation(fields: [senderAdminId], references: [id], onDelete: Restrict)
+
+  @@unique([conversationId, seq])
+  @@unique([conversationId, senderType, clientMessageId])
+  @@index([conversationId, seq(sort: Desc)])
+  @@map("messages")
 }
