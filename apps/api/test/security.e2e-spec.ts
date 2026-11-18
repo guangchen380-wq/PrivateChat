@@ -48,6 +48,8 @@ const CUSTOMER_ENDPOINTS: [string, string][] = [
   ['get', '/api/c/messages'],
   ['get', '/api/c/sync?afterSeq=0'],
   ['post', '/api/c/messages'],
+  ['post', '/api/c/attachments'],
+  ['get', `/api/c/attachments/${SAMPLE_ID}`],
 ];
 
 const ADMIN_ENDPOINTS: [string, string][] = [
@@ -77,6 +79,8 @@ const ADMIN_ENDPOINTS: [string, string][] = [
   ['get', `/api/a/conversations/${SAMPLE_ID}/messages`],
   ['get', `/api/a/conversations/${SAMPLE_ID}/sync?afterSeq=0`],
   ['post', `/api/a/conversations/${SAMPLE_ID}/messages`],
+  ['post', `/api/a/conversations/${SAMPLE_ID}/attachments`],
+  ['get', `/api/a/attachments/${SAMPLE_ID}`],
 ];
 
 describe('ISO-01/02/08: authentication realms are isolated', () => {

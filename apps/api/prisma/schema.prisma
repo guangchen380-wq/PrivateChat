@@ -60,6 +60,20 @@ enum MessageKind {
   @@map("message_kind")
 }
 
+enum AttachmentStatus {
+  pending
+  attached
+
+  @@map("attachment_status")
+}
+
+enum AttachmentUploaderType {
+  customer
+  admin
+
+  @@map("attachment_uploader_type")
+}
+
 model Customer {
   id                 String         @id @default(uuid(7)) @db.Uuid
   loginCode          String         @unique @map("login_code") @db.VarChar(11)
@@ -259,8 +273,9 @@ model Conversation {
   createdAt            DateTime  @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  customer Customer  @relation(fields: [customerId], references: [id])
-  messages Message[]
+  customer    Customer     @relation(fields: [customerId], references: [id])
+  messages    Message[]
+  attachments Attachment[]
 
   @@index([lastMessageAt(sort: Desc)])
   @@map("conversations")
@@ -281,9 +296,33 @@ model Message {
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
   senderAdmin  AdminUser?   @relation(fields: [senderAdminId], references: [id], onDelete: Restrict)
+  attachment   Attachment?  @relation(fields: [attachmentId], references: [id], onDelete: Restrict)
 
   @@unique([conversationId, seq])
   @@unique([conversationId, senderType, clientMessageId])
+  @@unique([attachmentId])
   @@index([conversationId, seq(sort: Desc)])
   @@map("messages")
+}
+
+model Attachment {
+  id              String                 @id @default(uuid(7)) @db.Uuid
+  conversationId  String                 @map("conversation_id") @db.Uuid
+  uploaderType    AttachmentUploaderType @map("uploader_type")
+  uploaderId      String                 @map("uploader_id") @db.Uuid
+  storageKey      String                 @unique @map("storage_key") @db.VarChar(512)
+  thumbStorageKey String                 @unique @map("thumb_storage_key") @db.VarChar(512)
+  mimeType        String                 @map("mime_type") @db.VarChar(64)
+  fileSize        Int                    @map("file_size")
+  width           Int
+  height          Int
+  sha256          String                 @db.Char(64)
+  status          AttachmentStatus       @default(pending)
+  createdAt       DateTime               @map("created_at") @db.Timestamptz(3)
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Restrict)
+  message      Message?
+
+  @@index([status, createdAt])
+  @@map("attachments")
 }

@@ -22,5 +22,15 @@ services:
       timeout: 3s
       retries: 20
 
+  seaweedfs:
+    image: chrislusf/seaweedfs:3.80
+    restart: unless-stopped
+    command: server -s3 -dir=/data -s3.port=8333
+    ports:
+      - '127.0.0.1:8333:8333'
+    volumes:
+      - seaweed:/data
+
 volumes:
   pgdata:
+  seaweed:

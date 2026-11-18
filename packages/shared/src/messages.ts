@@ -45,7 +45,6 @@ export const sendImageMessageRequestSchema = z.object({
   attachmentId: z.uuid(),
 });
 
-/** Phase 3 仅实现 text；image 在 Phase 4 开放。 */
 export const sendMessageRequestSchema = z.discriminatedUnion('kind', [
   sendTextMessageRequestSchema,
   sendImageMessageRequestSchema,

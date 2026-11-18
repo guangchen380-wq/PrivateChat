@@ -34,7 +34,13 @@ export class OriginGuardMiddleware implements NestMiddleware {
       Number(req.headers['content-length'] ?? 0) > 0 || 'transfer-encoding' in req.headers;
     const contentType = req.headers['content-type'] ?? '';
     if (hasBody && !/^application\/json(;|$)/i.test(contentType)) {
-      throw new AppException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ErrorCode.UNSUPPORTED_MEDIA_TYPE);
+      const multipartUpload =
+        /^multipart\/form-data(;|$)/i.test(contentType) &&
+        (path === '/api/c/attachments' ||
+          (/^\/api\/a\/conversations\/[^/]+\/attachments$/.test(path) && req.method === 'POST'));
+      if (!multipartUpload) {
+        throw new AppException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, ErrorCode.UNSUPPORTED_MEDIA_TYPE);
+      }
     }
     next();
   }

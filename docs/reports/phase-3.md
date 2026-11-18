@@ -16,36 +16,36 @@
 
 ## 2. 检查结果
 
-| 检查                  | 结果                                                                     |
-| --------------------- | ------------------------------------------------------------------------ |
-| `pnpm format:check`   | 通过                                                                     |
-| `pnpm lint`           | 通过，0 错误                                                             |
-| `pnpm typecheck`      | 通过                                                                     |
+| 检查                  | 结果                                                                            |
+| --------------------- | ------------------------------------------------------------------------------- |
+| `pnpm format:check`   | 通过                                                                            |
+| `pnpm lint`           | 通过，0 错误                                                                    |
+| `pnpm typecheck`      | 通过                                                                            |
 | `pnpm test`           | 通过：共享包 53、界面包 4、客户端 3、后台 3、API 单元 40、API E2E 86，共 189 个 |
-| `pnpm build`          | 通过                                                                     |
-| `pnpm check:external` | 通过（NET-01）                                                           |
-| `pnpm audit`          | 无已知漏洞（开发链 `picomatch` 问题在 Phase 2 已说明，当前 audit 为 clean） |
+| `pnpm build`          | 通过                                                                            |
+| `pnpm check:external` | 通过（NET-01）                                                                  |
+| `pnpm audit`          | 无已知漏洞（开发链 `picomatch` 问题在 Phase 2 已说明，当前 audit 为 clean）     |
 
 ### 验收项对照（docs/acceptance-tests.md）
 
-| 验收项   | 结果           | 说明 / 测试位置                                                                 |
-| -------- | -------------- | ------------------------------------------------------------------------------- |
-| MSG-01   | 通过           | `messages-push.e2e-spec.ts`                                                     |
-| MSG-02   | 通过           | 同上（幂等重放）                                                                |
-| MSG-03   | 通过           | `messages.e2e-spec.ts`（200 条并发 seq）                                        |
-| MSG-04   | 部分           | 自动化覆盖「离线后 sync / 增量拉取」；完整 20 条断线重连场景由 3 条 + sync 代表；人工可补 |
-| MSG-05   | 待 Phase 5     | 需客户端丢弃推送并补拉；服务端 sync 已具备                                      |
-| MSG-06   | 部分           | 服务端推送送达/已读事件；端到端 UI 状态机 → Phase 5 + 人工                      |
-| MSG-07   | 待 Phase 5     | 需客户端离线队列与重试 UI                                                       |
-| MSG-08   | 通过           | `messages.e2e-spec.ts`（未读 3 → read → 0）                                     |
-| MSG-09   | 通过           | `messages.e2e-spec.ts`；多设备同步已读 → Phase 5 人工                           |
-| MSG-10   | 通过           | `messages.e2e-spec.ts`（1000 条、每页 30）                                      |
-| MSG-11   | 通过           | 同上                                                                            |
-| MSG-12   | 通过           | `messages.e2e-spec.ts`（运营先发、客户 sync）                                   |
-| MSG-13   | 通过           | 停用后发帖 403、历史仍可查                                                      |
-| MSG-14   | 待人工         | 需真实网络与客户端记录时延                                                      |
-| ISO-06   | 通过           | `messages-push.e2e-spec.ts`                                                     |
-| ISO-08   | 通过           | `security.e2e-spec.ts`（已纳入聊天 HTTP 路径）                                  |
+| 验收项 | 结果       | 说明 / 测试位置                                                                           |
+| ------ | ---------- | ----------------------------------------------------------------------------------------- |
+| MSG-01 | 通过       | `messages-push.e2e-spec.ts`                                                               |
+| MSG-02 | 通过       | 同上（幂等重放）                                                                          |
+| MSG-03 | 通过       | `messages.e2e-spec.ts`（200 条并发 seq）                                                  |
+| MSG-04 | 部分       | 自动化覆盖「离线后 sync / 增量拉取」；完整 20 条断线重连场景由 3 条 + sync 代表；人工可补 |
+| MSG-05 | 待 Phase 5 | 需客户端丢弃推送并补拉；服务端 sync 已具备                                                |
+| MSG-06 | 部分       | 服务端推送送达/已读事件；端到端 UI 状态机 → Phase 5 + 人工                                |
+| MSG-07 | 待 Phase 5 | 需客户端离线队列与重试 UI                                                                 |
+| MSG-08 | 通过       | `messages.e2e-spec.ts`（未读 3 → read → 0）                                               |
+| MSG-09 | 通过       | `messages.e2e-spec.ts`；多设备同步已读 → Phase 5 人工                                     |
+| MSG-10 | 通过       | `messages.e2e-spec.ts`（1000 条、每页 30）                                                |
+| MSG-11 | 通过       | 同上                                                                                      |
+| MSG-12 | 通过       | `messages.e2e-spec.ts`（运营先发、客户 sync）                                             |
+| MSG-13 | 通过       | 停用后发帖 403、历史仍可查                                                                |
+| MSG-14 | 待人工     | 需真实网络与客户端记录时延                                                                |
+| ISO-06 | 通过       | `messages-push.e2e-spec.ts`                                                               |
+| ISO-08 | 通过       | `security.e2e-spec.ts`（已纳入聊天 HTTP 路径）                                            |
 
 **ISO-06 Socket 未登录拒绝**：握手无 Cookie 时直接断开，与 Phase 2 会话校验一致；未单独加用例，行为与 AUTH-12/15 设计一致。
 

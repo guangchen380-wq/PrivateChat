@@ -10,12 +10,14 @@ import { HealthModule } from './health/health.module.js';
 import { LoggerModule } from './logger/logger.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { SecurityModule } from './security/security.module.js';
+import { StorageModule } from './storage/storage.module.js';
 
 @Module({
   imports: [
     ConfigModule,
     LoggerModule,
     PrismaModule,
+    StorageModule,
     SecurityModule,
     RealtimeModule,
     HealthModule,

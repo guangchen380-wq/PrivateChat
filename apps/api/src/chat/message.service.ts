@@ -1,16 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   type ChatMessage,
+  ErrorCode,
   type MessageHistoryResponse,
   type MessageSyncResponse,
   SYNC_PAGE_SIZE,
   type SendMessageRequest,
 } from '@privatechat/shared';
+import { AppException } from '../common/app-exception.js';
 import { Clock } from '../common/clock.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { maxSeq, seqToString } from './seq.js';
 import { toChatMessage, toCursors } from './message-mapper.js';
+import { AttachmentService } from '../attachments/attachment.service.js';
 import { RealtimeHub } from './realtime.hub.js';
 
 export interface SendResult {
@@ -27,6 +30,7 @@ export class MessageService {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly realtime: RealtimeHub,
+    private readonly attachments: AttachmentService,
   ) {}
 
   async sendText(
@@ -106,6 +110,108 @@ export class MessageService {
       }
       throw error;
     }
+  }
+
+  async sendImage(
+    conversationId: string,
+    sender: { type: 'customer' } | { type: 'admin'; adminId: string; displayName: string },
+    input: Extract<SendMessageRequest, { kind: 'image' }>,
+  ): Promise<SendResult> {
+    const existing = await this.prisma.message.findUnique({
+      where: {
+        conversationId_senderType_clientMessageId: {
+          conversationId,
+          senderType: sender.type,
+          clientMessageId: input.clientMessageId,
+        },
+      },
+      include: { senderAdmin: true },
+    });
+    if (existing) {
+      return { message: toChatMessage(existing), created: false, status: 200 };
+    }
+
+    const uploaderId =
+      sender.type === 'admin'
+        ? sender.adminId
+        : (await this.prisma.conversation.findUniqueOrThrow({ where: { id: conversationId } }))
+            .customerId;
+    await this.attachments.assertPendingForSend({
+      attachmentId: input.attachmentId,
+      conversationId,
+      uploaderType: sender.type,
+      uploaderId,
+    });
+
+    const now = this.clock.now();
+    const recipient: RecipientSide = sender.type === 'customer' ? 'admin' : 'customer';
+    const skipUnread = this.realtime.isRecipientViewing(conversationId, recipient);
+
+    try {
+      const row = await this.prisma.$transaction(async (tx) => {
+        const att = await tx.attachment.findUnique({ where: { id: input.attachmentId } });
+        if (!att || att.conversationId !== conversationId || att.status !== 'pending') {
+          throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND);
+        }
+
+        const updated = await tx.conversation.update({
+          where: { id: conversationId },
+          data: { lastSeq: { increment: 1 }, lastMessageAt: now },
+        });
+        const seq = updated.lastSeq;
+        const unreadPatch = skipUnread
+          ? this.unreadSkipPatch(sender.type, seq)
+          : this.unreadIncrementPatch(sender.type);
+        await tx.conversation.update({ where: { id: conversationId }, data: unreadPatch });
+
+        await tx.attachment.update({
+          where: { id: input.attachmentId },
+          data: { status: 'attached' },
+        });
+
+        return tx.message.create({
+          data: {
+            conversationId,
+            seq,
+            senderType: sender.type,
+            senderAdminId: sender.type === 'admin' ? sender.adminId : null,
+            clientMessageId: input.clientMessageId,
+            kind: 'image',
+            attachmentId: input.attachmentId,
+            createdAt: now,
+          },
+          include: { senderAdmin: true },
+        });
+      });
+
+      const message = toChatMessage(row);
+      this.afterPersist(message, sender.type, skipUnread);
+      return { message, created: true, status: 201 };
+    } catch (error) {
+      if (this.isClientIdConflict(error)) {
+        const again = await this.prisma.message.findUniqueOrThrow({
+          where: {
+            conversationId_senderType_clientMessageId: {
+              conversationId,
+              senderType: sender.type,
+              clientMessageId: input.clientMessageId,
+            },
+          },
+          include: { senderAdmin: true },
+        });
+        return { message: toChatMessage(again), created: false, status: 200 };
+      }
+      throw error;
+    }
+  }
+
+  async send(
+    conversationId: string,
+    sender: { type: 'customer' } | { type: 'admin'; adminId: string; displayName: string },
+    input: SendMessageRequest,
+  ): Promise<SendResult> {
+    if (input.kind === 'text') return this.sendText(conversationId, sender, input);
+    return this.sendImage(conversationId, sender, input);
   }
 
   async history(

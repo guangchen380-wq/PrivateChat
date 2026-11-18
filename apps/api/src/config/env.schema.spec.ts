@@ -16,6 +16,11 @@ const production = {
   NODE_ENV: 'production',
   CUSTOMER_ORIGIN: 'https://chat.example.com',
   ADMIN_ORIGIN: 'https://admin.chat.example.com',
+  STORAGE_DRIVER: 's3',
+  STORAGE_S3_ENDPOINT: 'https://s3.example.com',
+  STORAGE_S3_BUCKET: 'privatechat',
+  STORAGE_S3_ACCESS_KEY_ID: 'access',
+  STORAGE_S3_SECRET_ACCESS_KEY: 'secret',
 };
 
 describe('loadConfig', () => {

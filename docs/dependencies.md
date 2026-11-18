@@ -34,9 +34,9 @@
 | otplib                                                          | —                     | 管理员 TOTP                    | MIT                                                            | **不采用**：RFC 6238 只需几十行代码，改用 Node 内置 `crypto` 自行实现，并用 RFC 测试向量验证    | 不采用 | —        |
 | @nestjs/throttler                                               | —                     | 限流                           | MIT                                                            | **不采用**：它按内存计数，重启清零、无法按"编号 + IP"组合锁定；改为基于 `login_attempts` 表计算 | 不采用 | —        |
 | 常见弱密码清单（9113 条，`apps/api/data/common-passwords.txt`） | —                     | 拒绝常见弱密码                 | MIT（SecLists，许可证原文见同目录 `common-passwords.LICENSE`） | 取自 SecLists 的 NCSC 10 万常用密码表，固定到提交 `0247dfd4`，筛选规则见同目录 README           | 已收录 | Phase 2  |
-| sharp                                                           | —                     | 图片重新编码、去元数据、缩略图 | Apache-2.0（依赖 libvips，LGPL-3.0，动态链接，可用于商业项目） | —                                                                                               | 待核实 | Phase 4  |
+| sharp                                                           | 0.35.x                | 图片重新编码、去元数据、缩略图 | Apache-2.0（依赖 libvips，LGPL-3.0，动态链接，可用于商业项目） | 活跃                                                                                            | 已核实 | Phase 4  |
 | file-type                                                       | —                     | 按文件头识别真实格式           | MIT                                                            | —                                                                                               | 待核实 | Phase 4  |
-| @aws-sdk/client-s3                                              | 3.x                   | 对象存储读写                   | Apache-2.0                                                     | —                                                                                               | 待核实 | Phase 4  |
+| @aws-sdk/client-s3                                              | 3.x                   | 对象存储读写                   | Apache-2.0                                                     | 活跃                                                                                            | 已核实 | Phase 4  |
 
 ## 3. 前端运行时依赖（apps/web、apps/admin、packages/ui）
 

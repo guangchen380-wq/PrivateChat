@@ -132,6 +132,20 @@ export class Browser {
     return this.send('delete', path, body);
   }
 
+  attach(path: string, field: string, buffer: Buffer, filename: string): Promise<Response> {
+    let req = request(this.app.getHttpServer())
+      .post(path)
+      .set('Origin', this.origin)
+      .set('X-Forwarded-For', this.ip)
+      .set('User-Agent', this.userAgent)
+      .attach(field, buffer, filename);
+    if (this.cookies.size > 0) req = req.set('Cookie', this.cookieHeader);
+    return req.then((res) => {
+      this.storeCookies(res);
+      return res;
+    });
+  }
+
   private storeCookies(res: Response): void {
     const header = res.headers['set-cookie'] as unknown as string[] | undefined;
     for (const line of header ?? []) {

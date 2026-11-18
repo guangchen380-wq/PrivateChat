@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { type ApiErrorBody, ErrorCode, errorCodeForStatus } from '@privatechat/shared';
 import type { Response } from 'express';
+import { MulterError } from 'multer';
 import { AppException } from './app-exception.js';
 
 const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
@@ -24,6 +25,8 @@ const DEFAULT_MESSAGES: Record<ErrorCode, string> = {
   [ErrorCode.RECOVERY_LINK_INVALID]: '恢复链接无效或已过期，请联系运营者重新获取',
   [ErrorCode.ORIGIN_REJECTED]: '请求来源不被允许',
   [ErrorCode.UNSUPPORTED_MEDIA_TYPE]: '请求格式不支持',
+  [ErrorCode.UPLOAD_TOO_LARGE]: '文件过大',
+  [ErrorCode.UPLOAD_UNSUPPORTED_TYPE]: '不支持的图片格式',
   [ErrorCode.FORBIDDEN]: '没有权限执行此操作',
   [ErrorCode.NOT_FOUND]: '资源不存在',
   [ErrorCode.CONFLICT]: '操作冲突，请刷新后重试',
@@ -43,10 +46,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const res = host.switchToHttp().getResponse<Response>();
 
-    const status =
+    let status =
       exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-    const code = exception instanceof AppException ? exception.code : errorCodeForStatus(status);
-    const options = exception instanceof AppException ? exception.details : {};
+    let code = exception instanceof AppException ? exception.code : errorCodeForStatus(status);
+    let options = exception instanceof AppException ? exception.details : {};
+    if (exception instanceof MulterError && exception.code === 'LIMIT_FILE_SIZE') {
+      status = HttpStatus.PAYLOAD_TOO_LARGE;
+      code = ErrorCode.UPLOAD_TOO_LARGE;
+      options = {};
+    }
 
     if (status >= 500) {
       this.logger.error(exception instanceof Error ? exception.stack : String(exception));

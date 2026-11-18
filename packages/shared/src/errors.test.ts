@@ -7,6 +7,7 @@ describe('errorCodeForStatus', () => {
     [401, ErrorCode.AUTH_REQUIRED],
     [403, ErrorCode.FORBIDDEN],
     [404, ErrorCode.NOT_FOUND],
+    [413, ErrorCode.UPLOAD_TOO_LARGE],
     [409, ErrorCode.CONFLICT],
     [429, ErrorCode.RATE_LIMITED],
     [503, ErrorCode.SERVICE_UNAVAILABLE],

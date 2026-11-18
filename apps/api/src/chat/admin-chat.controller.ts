@@ -8,10 +8,17 @@ import {
   Post,
   Query,
   Res,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   type AdminConversationResponse,
+  type AttachmentUploadResponse,
+  attachmentVariantQuerySchema,
+  ErrorCode,
+  IMAGE_MAX_BYTES,
   type ChatMessage,
   conversationChangesQuerySchema,
   type ConversationChangesResponse,
@@ -19,15 +26,17 @@ import {
   type MessageSyncResponse,
   messageHistoryQuerySchema,
   messageSyncQuerySchema,
-  sendTextMessageRequestSchema,
+  sendMessageRequestSchema,
   type UnreadSummaryResponse,
 } from '@privatechat/shared';
 import type { Response } from 'express';
 import type { z } from 'zod';
 import { AdminAuthGuard, CurrentAdmin } from '../admin-auth/admin-auth.guard.js';
 import type { AdminAuth } from '../admin-auth/admin-session.service.js';
+import { AppException } from '../common/app-exception.js';
 import { uuidParam } from '../common/uuid-param.js';
 import { ZodPipe } from '../common/zod-body.pipe.js';
+import { AttachmentService } from '../attachments/attachment.service.js';
 import { ConversationService } from './conversation.service.js';
 import { MessageService } from './message.service.js';
 import { parseSeq } from './seq.js';
@@ -38,6 +47,7 @@ export class AdminChatController {
   constructor(
     private readonly conversations: ConversationService,
     private readonly messages: MessageService,
+    private readonly attachments: AttachmentService,
   ) {}
 
   @Get('unread-summary')
@@ -83,17 +93,53 @@ export class AdminChatController {
   async send(
     @CurrentAdmin() auth: AdminAuth,
     @Param('conversationId', uuidParam()) conversationId: string,
-    @Body(new ZodPipe(sendTextMessageRequestSchema))
-    body: z.output<typeof sendTextMessageRequestSchema>,
+    @Body(new ZodPipe(sendMessageRequestSchema))
+    body: z.output<typeof sendMessageRequestSchema>,
     @Res({ passthrough: true }) res: Response,
   ): Promise<ChatMessage> {
     await this.conversations.assertCanAdminSend(conversationId);
-    const { message, status } = await this.messages.sendText(
+    const { message, status } = await this.messages.send(
       conversationId,
       { type: 'admin', adminId: auth.admin.id, displayName: auth.admin.displayName },
       body,
     );
     res.status(status);
     return message;
+  }
+
+  @Post('conversations/:conversationId/attachments')
+  @HttpCode(HttpStatus.CREATED)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: IMAGE_MAX_BYTES } }))
+  async upload(
+    @CurrentAdmin() auth: AdminAuth,
+    @Param('conversationId', uuidParam()) conversationId: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ): Promise<AttachmentUploadResponse> {
+    await this.conversations.assertCanAdminSend(conversationId);
+    if (!file?.buffer?.length) {
+      throw new AppException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, {
+        message: '缺少上传文件',
+      });
+    }
+    return this.attachments.upload(
+      conversationId,
+      { type: 'admin', id: auth.admin.id },
+      file.buffer,
+    );
+  }
+
+  @Get('attachments/:id')
+  async view(
+    @Param('id', uuidParam()) id: string,
+    @Query(new ZodPipe(attachmentVariantQuerySchema))
+    query: z.output<typeof attachmentVariantQuerySchema>,
+    @Res() res: Response,
+  ): Promise<void> {
+    const { body, contentType } = await this.attachments.getContent(id, query.variant, {
+      type: 'admin',
+    });
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Content-Type', contentType);
+    res.send(body);
   }
 }

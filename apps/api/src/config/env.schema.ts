@@ -29,6 +29,21 @@ export const envSchema = z
       .refine((v) => Buffer.from(v, 'base64').length === 32, '必须是 32 字节密钥的 Base64 编码'),
     ARGON2_MEMORY_KIB: z.coerce.number().int().min(1024).default(ARGON2_DEFAULTS.memoryKib),
     ARGON2_TIME_COST: z.coerce.number().int().min(1).default(ARGON2_DEFAULTS.timeCost),
+    STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
+    STORAGE_LOCAL_ROOT: z.string().min(1).optional(),
+    STORAGE_S3_ENDPOINT: z
+      .string()
+      .regex(/^https?:\/\/.+/, '必须是 http(s):// 地址')
+      .optional(),
+    STORAGE_S3_REGION: z.string().min(1).default('us-east-1'),
+    STORAGE_S3_BUCKET: z.string().min(1).optional(),
+    STORAGE_S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+    STORAGE_S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    STORAGE_S3_FORCE_PATH_STYLE: z
+      .union([z.literal('true'), z.literal('false'), z.boolean()])
+      .optional()
+      .transform((v) => v === true || v === 'true'),
+    IMAGE_PROCESSING_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(4),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
@@ -51,6 +66,25 @@ export const envSchema = z
         ctx.addIssue({ code: 'custom', path: [key], message: '生产环境必须使用 https' });
       }
     }
+    if (env.NODE_ENV === 'production' && env.STORAGE_DRIVER !== 's3') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORAGE_DRIVER'],
+        message: '生产环境必须使用 s3 存储',
+      });
+    }
+    if (env.STORAGE_DRIVER === 's3') {
+      for (const key of [
+        'STORAGE_S3_ENDPOINT',
+        'STORAGE_S3_BUCKET',
+        'STORAGE_S3_ACCESS_KEY_ID',
+        'STORAGE_S3_SECRET_ACCESS_KEY',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({ code: 'custom', path: [key], message: 'S3 模式下必须设置' });
+        }
+      }
+    }
   });
 
 export interface AppConfig {
@@ -63,6 +97,19 @@ export interface AppConfig {
   trustProxy: string;
   totpEncryptionKey: Buffer;
   argon2: { memoryKib: number; timeCost: number };
+  storage: {
+    driver: 'local' | 's3';
+    localRoot: string;
+    s3: {
+      endpoint: string;
+      region: string;
+      bucket: string;
+      accessKeyId: string;
+      secretAccessKey: string;
+      forcePathStyle: boolean;
+    } | null;
+  };
+  imageProcessingConcurrency: number;
 }
 
 /**
@@ -78,6 +125,8 @@ export function loadConfig(raw: Record<string, string | undefined>): AppConfig {
     throw new Error(`环境变量配置无效：${details}`);
   }
   const env = result.data;
+  const localRoot = env.STORAGE_LOCAL_ROOT ?? 'data/object-storage';
+  const forcePathStyle = env.STORAGE_S3_FORCE_PATH_STYLE ?? true;
   return {
     nodeEnv: env.NODE_ENV,
     port: env.PORT,
@@ -88,5 +137,21 @@ export function loadConfig(raw: Record<string, string | undefined>): AppConfig {
     trustProxy: env.TRUST_PROXY,
     totpEncryptionKey: Buffer.from(env.TOTP_ENCRYPTION_KEY, 'base64'),
     argon2: { memoryKib: env.ARGON2_MEMORY_KIB, timeCost: env.ARGON2_TIME_COST },
+    storage: {
+      driver: env.STORAGE_DRIVER,
+      localRoot,
+      s3:
+        env.STORAGE_DRIVER === 's3'
+          ? {
+              endpoint: env.STORAGE_S3_ENDPOINT!,
+              region: env.STORAGE_S3_REGION,
+              bucket: env.STORAGE_S3_BUCKET!,
+              accessKeyId: env.STORAGE_S3_ACCESS_KEY_ID!,
+              secretAccessKey: env.STORAGE_S3_SECRET_ACCESS_KEY!,
+              forcePathStyle,
+            }
+          : null,
+    },
+    imageProcessingConcurrency: env.IMAGE_PROCESSING_CONCURRENCY,
   };
 }
