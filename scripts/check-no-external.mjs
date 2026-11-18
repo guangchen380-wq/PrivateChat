@@ -40,6 +40,10 @@ const SCRIPT_TEXT_ALLOWLIST = [
   'reactrouter.com',
   // zod 生成 JSON Schema 时写入的 $schema 标识
   'json-schema.org',
+  // socket.io-client / workbox 打包产物中的说明文字，运行时仅连接本站 /socket.io
+  'github.com',
+  'socket.io',
+  'bit.ly',
 ];
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1'];

@@ -17,30 +17,30 @@
 
 ## 2. 检查结果
 
-| 检查                  | 结果                                                                 |
-| --------------------- | -------------------------------------------------------------------- |
-| `pnpm format:check`   | 通过                                                                 |
-| `pnpm lint`           | 通过                                                                 |
-| `pnpm typecheck`      | 通过                                                                 |
-| `pnpm test`           | 通过：**197** 个（含 API E2E **93**，新增 `images.e2e-spec.ts`）     |
-| `pnpm build`          | 通过                                                                 |
-| `pnpm check:external` | 通过（NET-01）                                                       |
-| `pnpm audit`          | 无已知漏洞                                                           |
+| 检查                  | 结果                                                             |
+| --------------------- | ---------------------------------------------------------------- |
+| `pnpm format:check`   | 通过                                                             |
+| `pnpm lint`           | 通过                                                             |
+| `pnpm typecheck`      | 通过                                                             |
+| `pnpm test`           | 通过：**197** 个（含 API E2E **93**，新增 `images.e2e-spec.ts`） |
+| `pnpm build`          | 通过                                                             |
+| `pnpm check:external` | 通过（NET-01）                                                   |
+| `pnpm audit`          | 无已知漏洞                                                       |
 
 ### 验收项对照
 
-| 项      | 结果   | 说明 |
-| ------- | ------ | ---- |
-| IMG-01  | 通过   | `images.e2e-spec.ts` |
-| IMG-02  | 通过   | 413 `UPLOAD_TOO_LARGE` |
-| IMG-03  | 部分   | 自动化覆盖 HTML/SVG；GIF/HEIC 与重命名 HTML 行为与 SVG 同类拒绝，未逐条列测 |
-| IMG-04  | 通过   | 超大图返回 400/415 |
-| IMG-05  | 通过   | 存储原图无 EXIF |
-| IMG-06  | 通过   | 跨客户 404、未登录 401 |
-| IMG-07  | 通过   | FakeClock + `purgeStalePending` |
-| IMG-08  | 待人工 | 客户端重试 UI → Phase 5 |
-| IMG-09  | 待人工 | 真机相册/拍照 → Phase 5/9 |
-| ISO-04  | 通过   | 同上跨客户访问 |
+| 项     | 结果   | 说明                                                                        |
+| ------ | ------ | --------------------------------------------------------------------------- |
+| IMG-01 | 通过   | `images.e2e-spec.ts`                                                        |
+| IMG-02 | 通过   | 413 `UPLOAD_TOO_LARGE`                                                      |
+| IMG-03 | 部分   | 自动化覆盖 HTML/SVG；GIF/HEIC 与重命名 HTML 行为与 SVG 同类拒绝，未逐条列测 |
+| IMG-04 | 通过   | 超大图返回 400/415                                                          |
+| IMG-05 | 通过   | 存储原图无 EXIF                                                             |
+| IMG-06 | 通过   | 跨客户 404、未登录 401                                                      |
+| IMG-07 | 通过   | FakeClock + `purgeStalePending`                                             |
+| IMG-08 | 待人工 | 客户端重试 UI → Phase 5                                                     |
+| IMG-09 | 待人工 | 真机相册/拍照 → Phase 5/9                                                   |
+| ISO-04 | 通过   | 同上跨客户访问                                                              |
 
 ## 3. 与计划的差异
 

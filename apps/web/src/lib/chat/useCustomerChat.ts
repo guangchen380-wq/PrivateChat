@@ -1,0 +1,297 @@
+import type {
+  ChatMessage,
+  ChatSide,
+  ConversationCursors,
+  CustomerConversationResponse,
+  MessageHistoryResponse,
+  MessageSyncResponse,
+} from '@privatechat/shared';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { apiGet, apiPost, apiUpload } from '../api.js';
+import { loadPrefs, savePrefs } from '../prefs.js';
+import { playMessagePing, unlockAudio } from '../notify-sound.js';
+import {
+  connectCustomerSocket,
+  emitDelivered,
+  emitRead,
+  emitViewing,
+  type SocketStatus,
+} from './customer-socket.js';
+import type { Socket } from 'socket.io-client';
+
+function mergeMessages(existing: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] {
+  const map = new Map<string, ChatMessage>();
+  for (const m of [...existing, ...incoming]) map.set(m.seq, m);
+  return [...map.values()].sort((a, b) => {
+    const left = BigInt(a.seq);
+    const right = BigInt(b.seq);
+    if (left < right) return -1;
+    if (left > right) return 1;
+    return 0;
+  });
+}
+
+function maxSeqString(a: string, b: string): string {
+  return BigInt(a) >= BigInt(b) ? a : b;
+}
+
+function patchAdminCursors(
+  cursors: ConversationCursors,
+  patch: Partial<Pick<ConversationCursors, 'adminDeliveredSeq' | 'adminReadSeq'>>,
+): ConversationCursors {
+  return {
+    ...cursors,
+    adminDeliveredSeq: patch.adminDeliveredSeq
+      ? maxSeqString(cursors.adminDeliveredSeq, patch.adminDeliveredSeq)
+      : cursors.adminDeliveredSeq,
+    adminReadSeq: patch.adminReadSeq
+      ? maxSeqString(cursors.adminReadSeq, patch.adminReadSeq)
+      : cursors.adminReadSeq,
+  };
+}
+
+export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
+  const [conversation, setConversation] = useState<CustomerConversationResponse | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [socketStatus, setSocketStatus] = useState<SocketStatus>('disconnected');
+  const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const socketRef = useRef<Socket | null>(null);
+  const messagesRef = useRef<ChatMessage[]>([]);
+
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+
+  const unreadCount = conversation?.unreadCount ?? 0;
+
+  const applyConversation = useCallback((conv: CustomerConversationResponse) => {
+    setConversation(conv);
+  }, []);
+
+  const ingest = useCallback((items: ChatMessage[]) => {
+    setMessages((prev) => mergeMessages(prev, items));
+  }, []);
+
+  const loadInitial = useCallback(async () => {
+    setLoading(true);
+    try {
+      const conv = await apiGet<CustomerConversationResponse>('/api/c/conversation');
+      applyConversation(conv);
+      const history = await apiGet<MessageHistoryResponse>('/api/c/messages?limit=30');
+      setMessages(history.items.slice().reverse());
+    } finally {
+      setLoading(false);
+    }
+  }, [applyConversation]);
+
+  const syncAfter = useCallback(
+    async (afterSeq: string) => {
+      const data = await apiGet<MessageSyncResponse>(`/api/c/sync?afterSeq=${afterSeq}`);
+      ingest(data.items);
+      setConversation((prev) =>
+        prev
+          ? {
+              ...prev,
+              lastSeq: data.lastSeq,
+              unreadCount: data.unreadCount,
+              cursors: data.cursors,
+            }
+          : null,
+      );
+    },
+    [ingest],
+  );
+
+  useEffect(() => {
+    if (!enabled) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 进入聊天页时拉取会话与历史
+    void loadInitial();
+  }, [enabled, loadInitial]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const socket = connectCustomerSocket({
+      onStatus: setSocketStatus,
+      onSessionRevoked: () => onAuthLost?.(),
+      onMessageNew: (msg) => {
+        ingest([msg]);
+        const prefs = loadPrefs();
+        if (prefs.soundEnabled && msg.senderType === 'admin') {
+          playMessagePing();
+        }
+        void (async () => {
+          const conv = await apiGet<CustomerConversationResponse>('/api/c/conversation');
+          applyConversation(conv);
+          emitDelivered(socket, msg.seq);
+          if (document.visibilityState === 'visible') {
+            emitViewing(socket, true);
+            emitRead(socket, msg.seq);
+          }
+        })();
+      },
+    });
+    socketRef.current = socket;
+
+    socket.on('connect', () => {
+      const last = messagesRef.current.at(-1)?.seq ?? '0';
+      void syncAfter(last);
+    });
+
+    socket.on('message:status', (payload: { deliveredSeq: string; side: ChatSide }) => {
+      if (payload.side !== 'admin') return;
+      setConversation((prev) =>
+        prev
+          ? {
+              ...prev,
+              cursors: patchAdminCursors(prev.cursors, { adminDeliveredSeq: payload.deliveredSeq }),
+            }
+          : prev,
+      );
+    });
+
+    socket.on(
+      'message:read_update',
+      (payload: { readSeq: string; side: ChatSide; conversationId: string }) => {
+        if (payload.side !== 'admin') return;
+        setConversation((prev) =>
+          prev
+            ? {
+                ...prev,
+                cursors: patchAdminCursors(prev.cursors, { adminReadSeq: payload.readSeq }),
+              }
+            : prev,
+        );
+      },
+    );
+
+    socket.on(
+      'conversation:unread_update',
+      (payload: { unreadCount: number; lastMessageAt: string | null }) => {
+        setConversation((prev) =>
+          prev
+            ? {
+                ...prev,
+                unreadCount: payload.unreadCount,
+                lastMessageAt: payload.lastMessageAt,
+              }
+            : prev,
+        );
+      },
+    );
+
+    return () => {
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [enabled, ingest, applyConversation, onAuthLost, syncAfter]);
+
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!enabled || !socket) return;
+
+    const onVis = () => {
+      const visible = document.visibilityState === 'visible';
+      emitViewing(socket, visible);
+      if (visible) {
+        const last = messagesRef.current.at(-1)?.seq;
+        if (last) emitRead(socket, last);
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    onVis();
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [enabled, socketStatus]);
+
+  useEffect(() => {
+    document.title = unreadCount > 0 ? `(${unreadCount}) PrivateChat` : 'PrivateChat';
+  }, [unreadCount]);
+
+  const sendText = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed || sending) return;
+      setSending(true);
+      try {
+        await apiPost<ChatMessage>('/api/c/messages', {
+          clientMessageId: crypto.randomUUID(),
+          kind: 'text',
+          text: trimmed,
+        });
+      } finally {
+        setSending(false);
+      }
+    },
+    [sending],
+  );
+
+  const sendImage = useCallback(
+    async (file: File) => {
+      if (sending) return;
+      setSending(true);
+      try {
+        const { attachmentId } = await apiUpload<{ attachmentId: string }>(
+          '/api/c/attachments',
+          file,
+        );
+        await apiPost<ChatMessage>('/api/c/messages', {
+          clientMessageId: crypto.randomUUID(),
+          kind: 'image',
+          attachmentId,
+        });
+      } finally {
+        setSending(false);
+      }
+    },
+    [sending],
+  );
+
+  const loadOlder = useCallback(async () => {
+    const oldest = messages[0]?.seq;
+    if (!oldest) return;
+    const page = await apiGet<MessageHistoryResponse>(
+      `/api/c/messages?beforeSeq=${oldest}&limit=30`,
+    );
+    if (page.items.length === 0) return;
+    setMessages((prev) => mergeMessages(page.items.slice().reverse(), prev));
+  }, [messages]);
+
+  const toggleSound = useCallback((on: boolean) => {
+    if (on) unlockAudio();
+    savePrefs({ soundEnabled: on, soundPromptSeen: true });
+  }, []);
+
+  const [soundEnabled, setSoundEnabled] = useState(() => loadPrefs().soundEnabled);
+
+  return useMemo(
+    () => ({
+      conversation,
+      messages,
+      socketStatus,
+      loading,
+      sending,
+      unreadCount,
+      sendText,
+      sendImage,
+      loadOlder,
+      toggleSound: (on: boolean) => {
+        toggleSound(on);
+        setSoundEnabled(on);
+      },
+      soundEnabled,
+    }),
+    [
+      conversation,
+      messages,
+      socketStatus,
+      loading,
+      sending,
+      unreadCount,
+      sendText,
+      sendImage,
+      loadOlder,
+      toggleSound,
+      soundEnabled,
+    ],
+  );
+}

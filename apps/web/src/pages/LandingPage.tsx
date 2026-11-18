@@ -1,16 +1,49 @@
 import { Link } from 'react-router';
+import { BrowserHint } from '../components/BrowserHint.js';
+import { useAuth } from '../providers/AuthProvider.js';
 
 export function LandingPage() {
+  const { profile, loading } = useAuth();
+
+  if (!loading && profile) {
+    return (
+      <>
+        <BrowserHint />
+        <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-6 py-12">
+          <h1 className="text-3xl font-semibold text-slate-900">PrivateChat</h1>
+          <p className="text-base text-slate-600">你当前已登录为 {profile.nickname}。</p>
+          <Link
+            to="/chat"
+            className="inline-flex min-h-11 w-fit items-center rounded-lg bg-emerald-600 px-5 text-base font-medium text-white hover:bg-emerald-700"
+          >
+            打开聊天
+          </Link>
+        </main>
+      </>
+    );
+  }
+
   return (
-    <main className="mx-auto flex min-h-full max-w-xl flex-col justify-center gap-6 px-6 py-12">
-      <h1 className="text-3xl font-semibold text-slate-900">PrivateChat</h1>
-      <p className="text-base leading-relaxed text-slate-600">一对一私密咨询服务。</p>
-      <Link
-        to="/chat"
-        className="inline-flex min-h-11 w-fit items-center rounded-lg bg-emerald-600 px-5 text-base font-medium text-white hover:bg-emerald-700"
-      >
-        进入聊天
-      </Link>
-    </main>
+    <>
+      <BrowserHint />
+      <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-6 py-12">
+        <h1 className="text-3xl font-semibold text-slate-900">PrivateChat</h1>
+        <p className="text-base leading-relaxed text-slate-600">一对一私密咨询服务。</p>
+        <div className="flex flex-wrap gap-3">
+          <Link
+            to="/register"
+            className="inline-flex min-h-11 items-center rounded-lg bg-emerald-600 px-5 text-base font-medium text-white hover:bg-emerald-700"
+          >
+            注册
+          </Link>
+          <Link
+            to="/login"
+            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-5 text-base font-medium text-slate-800 hover:bg-slate-50"
+          >
+            登录
+          </Link>
+        </div>
+      </main>
+    </>
   );
 }

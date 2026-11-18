@@ -1,8 +1,51 @@
+import { Link, useNavigate } from 'react-router';
+import { BrowserHint } from '../components/BrowserHint.js';
+import { InstallPrompt } from '../components/InstallPrompt.js';
+import { SoundPrompt } from '../components/SoundPrompt.js';
+import { ChatComposer } from '../components/ChatComposer.js';
+import { MessageList } from '../components/MessageList.js';
+import { useCustomerChat } from '../lib/chat/useCustomerChat.js';
+import { useAuth } from '../providers/AuthProvider.js';
+
+function statusLabel(status: string): string {
+  if (status === 'connected') return '已连接';
+  if (status === 'connecting') return '连接中…';
+  return '未连接';
+}
+
 export function ChatPage() {
+  const auth = useAuth();
+  const navigate = useNavigate();
+  const chat = useCustomerChat(true, () => void auth.refresh().then(() => navigate('/login')));
+
   return (
-    <main className="mx-auto flex min-h-full max-w-xl flex-col justify-center gap-4 px-6 py-12">
-      <h1 className="text-2xl font-semibold text-slate-900">客户端</h1>
-      <p className="text-base text-slate-600">注册、登录和聊天功能将在后续阶段开放。</p>
-    </main>
+    <div className="flex min-h-dvh flex-col bg-white">
+      <BrowserHint />
+      <InstallPrompt />
+      <SoundPrompt onEnable={() => chat.toggleSound(true)} />
+      <header className="safe-top flex items-center justify-between border-b border-slate-200 px-4 py-3">
+        <div>
+          <h1 className="text-lg font-semibold text-slate-900">
+            {chat.conversation?.displayName ?? '服务号'}
+          </h1>
+          <p className="text-xs text-slate-500">{statusLabel(chat.socketStatus)}</p>
+        </div>
+        <Link to="/settings" className="text-sm text-emerald-700">
+          设置
+        </Link>
+      </header>
+      <MessageList
+        messages={chat.messages}
+        cursors={chat.conversation?.cursors}
+        loading={chat.loading}
+        onLoadOlder={() => void chat.loadOlder()}
+      />
+      <ChatComposer
+        disabled={chat.socketStatus !== 'connected'}
+        sending={chat.sending}
+        onSendText={(t) => void chat.sendText(t)}
+        onSendImage={(f) => void chat.sendImage(f)}
+      />
+    </div>
   );
 }
