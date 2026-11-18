@@ -22,7 +22,7 @@
 | `pnpm format:check`   | 通过                                            |
 | `pnpm lint`           | 通过                                            |
 | `pnpm typecheck`      | 通过                                            |
-| `pnpm test`           | 通过：**207** 个（API E2E **95**；admin **4**） |
+| `pnpm test`           | 通过：**206** 个（API E2E **95**；admin **3**；较 Phase 5 +2） |
 | `pnpm build`          | 通过（admin + web PWA）                         |
 | `pnpm check:external` | 通过（NET-01）                                  |
 | `pnpm audit --prod`   | 无已知漏洞                                      |
