@@ -9,6 +9,7 @@ import type {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiGet, apiPost, apiUpload } from '../api.js';
 import { loadPrefs, savePrefs } from '../prefs.js';
+import { notifyIncomingChatMessage } from '../browser-notify.js';
 import { playMessagePing, unlockAudio } from '../notify-sound.js';
 import {
   connectCustomerSocket,
@@ -117,8 +118,13 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
       onMessageNew: (msg) => {
         ingest([msg]);
         const prefs = loadPrefs();
-        if (prefs.soundEnabled && msg.senderType === 'admin') {
-          playMessagePing();
+        if (msg.senderType === 'admin') {
+          if (prefs.soundEnabled && document.visibilityState === 'visible') playMessagePing();
+          notifyIncomingChatMessage(msg, {
+            title: 'PrivateChat',
+            notifyEnabled: prefs.notifyEnabled,
+            incomingFrom: 'admin',
+          });
         }
         void (async () => {
           const conv = await apiGet<CustomerConversationResponse>('/api/c/conversation');

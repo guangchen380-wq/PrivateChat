@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router';
 import { BrowserHint } from '../components/BrowserHint.js';
 import { InstallPrompt } from '../components/InstallPrompt.js';
+import { NotifyPrompt } from '../components/NotifyPrompt.js';
 import { SoundPrompt } from '../components/SoundPrompt.js';
 import { ChatComposer } from '../components/ChatComposer.js';
 import { MessageList } from '../components/MessageList.js';
@@ -23,6 +24,7 @@ export function ChatPage() {
       <BrowserHint />
       <InstallPrompt />
       <SoundPrompt onEnable={() => chat.toggleSound(true)} />
+      <NotifyPrompt />
       <header className="safe-top flex items-center justify-between border-b border-slate-200 px-4 py-3">
         <div>
           <h1 className="text-lg font-semibold text-slate-900">

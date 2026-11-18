@@ -10,6 +10,7 @@ import type { Socket } from 'socket.io-client';
 import { ChatComposer } from '../components/ChatComposer.js';
 import { CustomerDetailPanel } from '../components/CustomerDetailPanel.js';
 import { MessageList } from '../components/MessageList.js';
+import { NotifyPrompt } from '../components/NotifyPrompt.js';
 import { SoundPrompt } from '../components/SoundPrompt.js';
 import { apiGet } from '../lib/api.js';
 import { connectAdminSocket, type SocketStatus } from '../lib/chat/admin-socket.js';
@@ -274,6 +275,7 @@ export function InboxPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SoundPrompt onEnable={() => chat.toggleSound(true)} />
+      <NotifyPrompt />
       <div className="grid h-dvh min-h-0 grid-cols-1 lg:grid-cols-[minmax(240px,320px)_1fr_minmax(280px,360px)]">
         <div className={`min-h-0 ${mobileView === 'list' ? 'block' : 'hidden lg:block'}`}>
           {listPanel}

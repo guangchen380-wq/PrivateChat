@@ -17,15 +17,15 @@
 
 ## 2. 检查结果
 
-| 检查                  | 结果                                            |
-| --------------------- | ----------------------------------------------- |
-| `pnpm format:check`   | 通过                                            |
-| `pnpm lint`           | 通过                                            |
-| `pnpm typecheck`      | 通过                                            |
+| 检查                  | 结果                                                           |
+| --------------------- | -------------------------------------------------------------- |
+| `pnpm format:check`   | 通过                                                           |
+| `pnpm lint`           | 通过                                                           |
+| `pnpm typecheck`      | 通过                                                           |
 | `pnpm test`           | 通过：**206** 个（API E2E **95**；admin **3**；较 Phase 5 +2） |
-| `pnpm build`          | 通过（admin + web PWA）                         |
-| `pnpm check:external` | 通过（NET-01）                                  |
-| `pnpm audit --prod`   | 无已知漏洞                                      |
+| `pnpm build`          | 通过（admin + web PWA）                                        |
+| `pnpm check:external` | 通过（NET-01）                                                 |
+| `pnpm audit --prod`   | 无已知漏洞                                                     |
 
 ### 验收项对照（ADM）
 
@@ -43,7 +43,7 @@
 
 - 审计日志列表尚未做专用 UI（接口已有，可 Phase 6.1 或 Phase 8）。
 - 临时密码/恢复链接以 `window.prompt` 一次性展示，后续可改为专用可复制对话框。
-- 备注暂不支持编辑 PATCH（API 已有；UI 仅添加与删除）。
+- 备注编辑 UI 已在 Phase 7 完成。
 
 ## 4. 遗留问题
 

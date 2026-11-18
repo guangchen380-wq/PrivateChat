@@ -10,6 +10,7 @@ import type { Socket } from 'socket.io-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiGet, apiPost, apiUpload } from '../api.js';
 import { loadPrefs, savePrefs } from '../prefs.js';
+import { notifyIncomingChatMessage } from '../browser-notify.js';
 import { playMessagePing, unlockAudio } from '../notify-sound.js';
 import { emitDelivered, emitRead, emitViewing, joinConversation } from './admin-socket.js';
 import type { SocketStatus } from './admin-socket.js';
@@ -147,7 +148,14 @@ export function useAdminChat(
       if (msg.conversationId !== conversationId) return;
       ingest([msg]);
       const prefs = loadPrefs();
-      if (prefs.soundEnabled && msg.senderType === 'customer') playMessagePing();
+      if (msg.senderType === 'customer') {
+        if (prefs.soundEnabled && document.visibilityState === 'visible') playMessagePing();
+        notifyIncomingChatMessage(msg, {
+          title: '运营后台',
+          notifyEnabled: prefs.notifyEnabled,
+          incomingFrom: 'customer',
+        });
+      }
       void (async () => {
         const conv = await apiGet<AdminConversationResponse>(
           `/api/a/conversations/${conversationId}`,

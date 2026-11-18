@@ -3,6 +3,12 @@ import { Button } from '@privatechat/ui';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ApiError } from '../lib/api.js';
+import {
+  getNotificationPermission,
+  isNotificationSupported,
+  notificationStatusLabel,
+  requestNotificationPermission,
+} from '../lib/browser-notify.js';
 import { loadPrefs, savePrefs } from '../lib/prefs.js';
 import { useAuth } from '../providers/AuthProvider.js';
 
@@ -13,6 +19,8 @@ export function SettingsPage() {
   const [sessions, setSessions] = useState<Awaited<ReturnType<typeof auth.sessions>>>([]);
   const [error, setError] = useState<string | null>(null);
   const [sound, setSound] = useState(loadPrefs().soundEnabled);
+  const [notify, setNotify] = useState(loadPrefs().notifyEnabled);
+  const [notifyPerm, setNotifyPerm] = useState(getNotificationPermission());
 
   useEffect(() => {
     void auth
@@ -71,6 +79,44 @@ export function SettingsPage() {
           />
           新消息提示音
         </label>
+      </section>
+      <section className="flex flex-col gap-2 rounded-lg border border-slate-200 p-3">
+        <h2 className="text-sm font-medium text-slate-800">系统通知</h2>
+        <p className="text-sm text-slate-600">{notificationStatusLabel(notifyPerm)}</p>
+        {isNotificationSupported() ? (
+          <>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={notify && notifyPerm === 'granted'}
+                disabled={notifyPerm !== 'granted'}
+                onChange={(e) => {
+                  const on = e.target.checked;
+                  savePrefs({ notifyEnabled: on, notifyPromptSeen: true });
+                  setNotify(on);
+                }}
+              />
+              页面在后台时使用系统通知
+            </label>
+            {notifyPerm !== 'granted' ? (
+              <Button
+                type="button"
+                className="w-fit"
+                onClick={() => {
+                  void requestNotificationPermission().then((perm) => {
+                    setNotifyPerm(perm);
+                    if (perm === 'granted') {
+                      savePrefs({ notifyEnabled: true, notifyPromptSeen: true });
+                      setNotify(true);
+                    }
+                  });
+                }}
+              >
+                申请通知权限
+              </Button>
+            ) : null}
+          </>
+        ) : null}
       </section>
       <section className="flex flex-col gap-2">
         <Link to="/settings/password" className="text-emerald-700 underline">

@@ -5,6 +5,8 @@ export interface CustomerPrefs {
   installDismissed: boolean;
   registerAcknowledged: boolean;
   soundPromptSeen: boolean;
+  notifyEnabled: boolean;
+  notifyPromptSeen: boolean;
 }
 
 const defaults: CustomerPrefs = {
@@ -12,6 +14,8 @@ const defaults: CustomerPrefs = {
   installDismissed: false,
   registerAcknowledged: false,
   soundPromptSeen: false,
+  notifyEnabled: false,
+  notifyPromptSeen: false,
 };
 
 export function loadPrefs(): CustomerPrefs {

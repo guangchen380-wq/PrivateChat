@@ -3,11 +3,15 @@ const PREFS_KEY = 'pc_admin_prefs';
 export interface AdminPrefs {
   soundEnabled: boolean;
   soundPromptSeen: boolean;
+  notifyEnabled: boolean;
+  notifyPromptSeen: boolean;
 }
 
 const defaults: AdminPrefs = {
   soundEnabled: false,
   soundPromptSeen: false,
+  notifyEnabled: false,
+  notifyPromptSeen: false,
 };
 
 export function loadPrefs(): AdminPrefs {

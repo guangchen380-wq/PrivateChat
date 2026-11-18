@@ -4,6 +4,7 @@ import {
   type AdminCustomerSession,
   deleteCustomerRequestSchema,
   ErrorCode,
+  updateAdminNoteRequestSchema,
 } from '@privatechat/shared';
 import { Button } from '@privatechat/ui';
 import { useCallback, useEffect, useState } from 'react';
@@ -18,6 +19,8 @@ export function CustomerDetailPanel(props: { customerId: string | null; onUpdate
   const [reauthOpen, setReauthOpen] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => Promise<void>) | null>(null);
   const [deleteCode, setDeleteCode] = useState('');
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState('');
 
   const load = useCallback(async (id: string) => {
     setError(null);
@@ -92,6 +95,20 @@ export function CustomerDetailPanel(props: { customerId: string | null; onUpdate
     })();
   };
 
+  const saveNoteEdit = (noteId: string) => {
+    const parsed = updateAdminNoteRequestSchema.safeParse({ content: editingContent.trim() });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? '备注内容无效');
+      return;
+    }
+    void (async () => {
+      await apiPatch(`/api/a/customers/${detail.id}/notes/${noteId}`, parsed.data);
+      setEditingNoteId(null);
+      setEditingContent('');
+      await load(detail.id);
+    })();
+  };
+
   return (
     <aside className="flex h-full flex-col overflow-y-auto border-l border-slate-200 bg-white">
       <ReauthDialog
@@ -144,21 +161,65 @@ export function CustomerDetailPanel(props: { customerId: string | null; onUpdate
           <ul className="mt-2 space-y-2 text-sm">
             {notes.map((n) => (
               <li key={n.id} className="rounded border border-slate-200 p-2">
-                <p className="whitespace-pre-wrap">{n.content}</p>
-                <p className="mt-1 text-xs text-slate-500">
-                  {n.authorDisplayName} · {new Date(n.updatedAt).toLocaleString()}
-                </p>
-                <button
-                  type="button"
-                  className="mt-1 text-xs text-red-700 underline"
-                  onClick={() =>
-                    void apiDelete(`/api/a/customers/${detail.id}/notes/${n.id}`).then(() =>
-                      load(detail.id),
-                    )
-                  }
-                >
-                  删除
-                </button>
+                {editingNoteId === n.id ? (
+                  <>
+                    <textarea
+                      className="w-full rounded border border-slate-300 p-2 text-sm"
+                      rows={3}
+                      value={editingContent}
+                      onChange={(e) => setEditingContent(e.target.value)}
+                    />
+                    <div className="mt-2 flex gap-2">
+                      <Button
+                        type="button"
+                        className="min-h-8 px-2 text-xs"
+                        onClick={() => saveNoteEdit(n.id)}
+                      >
+                        保存
+                      </Button>
+                      <button
+                        type="button"
+                        className="text-xs text-slate-600 underline"
+                        onClick={() => {
+                          setEditingNoteId(null);
+                          setEditingContent('');
+                        }}
+                      >
+                        取消
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="whitespace-pre-wrap">{n.content}</p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {n.authorDisplayName} · {new Date(n.updatedAt).toLocaleString()}
+                    </p>
+                    <div className="mt-1 flex gap-3">
+                      <button
+                        type="button"
+                        className="text-xs text-slate-700 underline"
+                        onClick={() => {
+                          setEditingNoteId(n.id);
+                          setEditingContent(n.content);
+                        }}
+                      >
+                        编辑
+                      </button>
+                      <button
+                        type="button"
+                        className="text-xs text-red-700 underline"
+                        onClick={() =>
+                          void apiDelete(`/api/a/customers/${detail.id}/notes/${n.id}`).then(() =>
+                            load(detail.id),
+                          )
+                        }
+                      >
+                        删除
+                      </button>
+                    </div>
+                  </>
+                )}
               </li>
             ))}
           </ul>
