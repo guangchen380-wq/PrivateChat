@@ -7,6 +7,17 @@ import { z } from 'zod';
 export const ErrorCode = {
   VALIDATION_FAILED: 'VALIDATION_FAILED',
   AUTH_REQUIRED: 'AUTH_REQUIRED',
+  AUTH_INVALID_CREDENTIALS: 'AUTH_INVALID_CREDENTIALS',
+  AUTH_SESSION_EXPIRED: 'AUTH_SESSION_EXPIRED',
+  AUTH_PASSWORD_CHANGE_REQUIRED: 'AUTH_PASSWORD_CHANGE_REQUIRED',
+  AUTH_LOCKED: 'AUTH_LOCKED',
+  ACCOUNT_DISABLED: 'ACCOUNT_DISABLED',
+  ACCOUNT_DELETED: 'ACCOUNT_DELETED',
+  ADMIN_REAUTH_REQUIRED: 'ADMIN_REAUTH_REQUIRED',
+  REGISTRATION_CLOSED: 'REGISTRATION_CLOSED',
+  RECOVERY_LINK_INVALID: 'RECOVERY_LINK_INVALID',
+  ORIGIN_REJECTED: 'ORIGIN_REJECTED',
+  UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
   FORBIDDEN: 'FORBIDDEN',
   NOT_FOUND: 'NOT_FOUND',
   CONFLICT: 'CONFLICT',
@@ -21,6 +32,10 @@ export const apiErrorBodySchema = z.object({
   error: z.object({
     code: z.enum(Object.values(ErrorCode) as [ErrorCode, ...ErrorCode[]]),
     message: z.string(),
+    /** 字段级错误：字段名 → 提示文案。只在 VALIDATION_FAILED 时出现。 */
+    fields: z.record(z.string(), z.string()).optional(),
+    /** 限流或锁定时，建议等待的秒数。 */
+    retryAfterSeconds: z.number().int().nonnegative().optional(),
   }),
 });
 
@@ -39,6 +54,8 @@ export function errorCodeForStatus(status: number): ErrorCode {
       return ErrorCode.NOT_FOUND;
     case 409:
       return ErrorCode.CONFLICT;
+    case 415:
+      return ErrorCode.UNSUPPORTED_MEDIA_TYPE;
     case 429:
       return ErrorCode.RATE_LIMITED;
     case 503:

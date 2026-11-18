@@ -1,10 +1,28 @@
-import { Module } from '@nestjs/common';
+import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
+import { AdminAuthModule } from './admin-auth/admin-auth.module.js';
+import { AdminCustomersModule } from './admin-customers/admin-customers.module.js';
+import { OriginGuardMiddleware } from './common/origin.middleware.js';
 import { ConfigModule } from './config/config.module.js';
+import { CustomerAuthModule } from './customer-auth/customer-auth.module.js';
 import { HealthModule } from './health/health.module.js';
 import { LoggerModule } from './logger/logger.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { SecurityModule } from './security/security.module.js';
 
 @Module({
-  imports: [ConfigModule, LoggerModule, PrismaModule, HealthModule],
+  imports: [
+    ConfigModule,
+    LoggerModule,
+    PrismaModule,
+    SecurityModule,
+    HealthModule,
+    CustomerAuthModule,
+    AdminAuthModule,
+    AdminCustomersModule,
+  ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(OriginGuardMiddleware).forRoutes('*path');
+  }
+}

@@ -46,7 +46,18 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
-    files: ['scripts/**/*.mjs', 'apps/*/scripts/**/*.mjs'],
+    files: ['apps/api/test/**/*.ts'],
+    rules: {
+      // supertest 的响应体类型是 any，接口测试逐字段断言响应内容
+      '@typescript-eslint/no-unsafe-argument': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-call': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+      '@typescript-eslint/no-unsafe-return': 'off',
+    },
+  },
+  {
+    files: ['scripts/**/*.mjs', 'apps/*/scripts/**/*.mjs', 'apps/api/src/cli/**/*.ts'],
     rules: { 'no-console': 'off' },
   },
   prettier,

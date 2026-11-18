@@ -1,6 +1,6 @@
 # PrivateChat 开源组件登记表
 
-- 日期：2026-11-18（Phase 1 更新）
+- 日期：2026-11-19（Phase 2 更新）
 - 规则：任何依赖在安装前必须核查官方仓库、许可证、最近维护情况、已知漏洞和适用性，并登记在本表。
 - "已核实"表示 2026-11-18 已查阅官方仓库、npm 或官方发布页；"待核实"表示将在引入它的阶段、安装前完成核查。
 - 许可证要求：只接受 MIT、Apache-2.0、BSD、ISC、PostgreSQL License 等宽松许可证。AGPL、SSPL、BSL 等组件不进入本项目，除非单独评估并获批准。
@@ -20,23 +20,23 @@
 
 ## 2. 后端运行时依赖（apps/api）
 
-| 组件                                                         | 已安装                | 用途                           | 许可证                                                         | 说明                                                   | 状态   | 引入阶段 |
-| ------------------------------------------------------------ | --------------------- | ------------------------------ | -------------------------------------------------------------- | ------------------------------------------------------ | ------ | -------- |
-| `@nestjs/core`、`@nestjs/common`、`@nestjs/platform-express` | 12.5.1                | 后端框架                       | MIT                                                            | 当前最新稳定版；使用 ESM                               | 已安装 | Phase 1  |
-| `@prisma/client`、`@prisma/adapter-pg`                       | 7.10.1                | 数据库访问                     | Apache-2.0                                                     | **精确锁定**：`latest` 标签指向 8.0 预发布版           | 已安装 | Phase 1  |
-| `zod`                                                        | 4.6.7                 | 数据校验（前后端共享）         | MIT                                                            | 当前最新稳定版                                         | 已安装 | Phase 1  |
-| `helmet`                                                     | 8.3.0                 | 安全响应头                     | MIT                                                            | 当前最新稳定版                                         | 已安装 | Phase 1  |
-| `nestjs-pino`、`pino`、`pino-http`                           | 5.3.2、10.4.0、11.0.0 | 结构化日志与脱敏               | MIT                                                            | 当前最新稳定版                                         | 已安装 | Phase 1  |
-| `reflect-metadata`                                           | 0.2.2                 | Nest 依赖注入所需的类型元数据  | Apache-2.0                                                     | NestJS 官方要求                                        | 已安装 | Phase 1  |
-| `rxjs`                                                       | 7.8.2                 | NestJS 内部使用                | Apache-2.0                                                     | NestJS 官方要求                                        | 已安装 | Phase 1  |
-| socket.io                                                    | 4.8.x                 | 实时通信                       | MIT                                                            | 活跃                                                   | 已核实 | Phase 3  |
-| argon2（node-argon2）                                        | 0.45.x                | Argon2id 密码哈希              | MIT                                                            | 活跃，提供 Windows、Linux 预编译二进制，要求 Node ≥ 22 | 已核实 | Phase 2  |
-| otplib                                                       | 13.x                  | 管理员 TOTP                    | MIT                                                            | 2026-01 重写后恢复维护，无已知漏洞                     | 已核实 | Phase 2  |
-| @nestjs/throttler                                            | —                     | 限流                           | MIT                                                            | —                                                      | 待核实 | Phase 2  |
-| 常见弱密码清单（约 1 万条，候选来源 SecLists）               | —                     | 拒绝常见弱密码                 | 需核实（SecLists 为 MIT）                                      | —                                                      | 待核实 | Phase 2  |
-| sharp                                                        | —                     | 图片重新编码、去元数据、缩略图 | Apache-2.0（依赖 libvips，LGPL-3.0，动态链接，可用于商业项目） | —                                                      | 待核实 | Phase 4  |
-| file-type                                                    | —                     | 按文件头识别真实格式           | MIT                                                            | —                                                      | 待核实 | Phase 4  |
-| @aws-sdk/client-s3                                           | 3.x                   | 对象存储读写                   | Apache-2.0                                                     | —                                                      | 待核实 | Phase 4  |
+| 组件                                                            | 已安装                | 用途                           | 许可证                                                         | 说明                                                                                            | 状态   | 引入阶段 |
+| --------------------------------------------------------------- | --------------------- | ------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------ | -------- |
+| `@nestjs/core`、`@nestjs/common`、`@nestjs/platform-express`    | 12.5.1                | 后端框架                       | MIT                                                            | 当前最新稳定版；使用 ESM                                                                        | 已安装 | Phase 1  |
+| `@prisma/client`、`@prisma/adapter-pg`                          | 7.10.1                | 数据库访问                     | Apache-2.0                                                     | **精确锁定**：`latest` 标签指向 8.0 预发布版                                                    | 已安装 | Phase 1  |
+| `zod`                                                           | 4.6.7                 | 数据校验（前后端共享）         | MIT                                                            | 当前最新稳定版                                                                                  | 已安装 | Phase 1  |
+| `helmet`                                                        | 8.3.0                 | 安全响应头                     | MIT                                                            | 当前最新稳定版                                                                                  | 已安装 | Phase 1  |
+| `nestjs-pino`、`pino`、`pino-http`                              | 5.3.2、10.4.0、11.0.0 | 结构化日志与脱敏               | MIT                                                            | 当前最新稳定版                                                                                  | 已安装 | Phase 1  |
+| `reflect-metadata`                                              | 0.2.2                 | Nest 依赖注入所需的类型元数据  | Apache-2.0                                                     | NestJS 官方要求                                                                                 | 已安装 | Phase 1  |
+| `rxjs`                                                          | 7.8.2                 | NestJS 内部使用                | Apache-2.0                                                     | NestJS 官方要求                                                                                 | 已安装 | Phase 1  |
+| socket.io                                                       | 4.8.x                 | 实时通信                       | MIT                                                            | 活跃                                                                                            | 已核实 | Phase 3  |
+| `argon2`（node-argon2）                                         | 0.45.2                | Argon2id 密码哈希              | MIT                                                            | 活跃，提供 Windows、Linux 预编译二进制，要求 Node ≥ 22；参数 m=64MiB、t=3、p=1                  | 已安装 | Phase 2  |
+| otplib                                                          | —                     | 管理员 TOTP                    | MIT                                                            | **不采用**：RFC 6238 只需几十行代码，改用 Node 内置 `crypto` 自行实现，并用 RFC 测试向量验证    | 不采用 | —        |
+| @nestjs/throttler                                               | —                     | 限流                           | MIT                                                            | **不采用**：它按内存计数，重启清零、无法按"编号 + IP"组合锁定；改为基于 `login_attempts` 表计算 | 不采用 | —        |
+| 常见弱密码清单（9113 条，`apps/api/data/common-passwords.txt`） | —                     | 拒绝常见弱密码                 | MIT（SecLists，许可证原文见同目录 `common-passwords.LICENSE`） | 取自 SecLists 的 NCSC 10 万常用密码表，固定到提交 `0247dfd4`，筛选规则见同目录 README           | 已收录 | Phase 2  |
+| sharp                                                           | —                     | 图片重新编码、去元数据、缩略图 | Apache-2.0（依赖 libvips，LGPL-3.0，动态链接，可用于商业项目） | —                                                                                               | 待核实 | Phase 4  |
+| file-type                                                       | —                     | 按文件头识别真实格式           | MIT                                                            | —                                                                                               | 待核实 | Phase 4  |
+| @aws-sdk/client-s3                                              | 3.x                   | 对象存储读写                   | Apache-2.0                                                     | —                                                                                               | 待核实 | Phase 4  |
 
 ## 3. 前端运行时依赖（apps/web、apps/admin、packages/ui）
 

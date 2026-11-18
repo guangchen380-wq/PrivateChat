@@ -1,6 +1,6 @@
 # PrivateChat 接口设计（V1.1-r2）
 
-- 日期：2026-11-18
+- 日期：2026-11-18（2026-11-19 Phase 2 补充第 9 节）
 - 状态：待项目负责人审查；字段细节在各阶段开发时以 `packages/shared` 中的 zod 定义为准
 - 对应：[PRD.md](PRD.md)、[architecture.md](architecture.md)
 
@@ -8,7 +8,7 @@
 
 - 客户接口前缀 `/api/c`，只认客户 Cookie `__Host-pc_c`；管理员接口前缀 `/api/a`，只认管理员 Cookie `__Host-pc_a`。
 - 请求和响应使用 JSON（上传图片使用 multipart）；字段名使用小驼峰。
-- 所有修改类请求校验 Origin。
+- 所有修改类请求校验 Origin：客户接口只接受客户端地址，管理接口只接受后台地址，不匹配返回 403 `ORIGIN_REJECTED`；请求体只接受 `application/json`（上传接口除外），否则返回 415 `UNSUPPORTED_MEDIA_TYPE`。
 - 时间使用 ISO 8601 UTC 字符串；消息序号 `seq` 以字符串传输，避免 JavaScript 处理大整数时丢失精度。
 - 列表使用游标分页：响应中返回 `nextCursor`，为空表示没有更多数据。
 
@@ -18,16 +18,16 @@
 { "error": { "code": "AUTH_INVALID_CREDENTIALS", "message": "登录编号或密码错误" } }
 ```
 
-| HTTP 状态 | 错误码示例                                                                                          | 含义                                           |
-| --------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| 400       | `VALIDATION_FAILED`                                                                                 | 输入格式错误，附带字段级错误                   |
-| 401       | `AUTH_REQUIRED`、`AUTH_INVALID_CREDENTIALS`、`AUTH_SESSION_EXPIRED`                                 | 未登录、凭据错误、会话失效                     |
-| 403       | `AUTH_PASSWORD_CHANGE_REQUIRED`、`ACCOUNT_DISABLED`、`ADMIN_REAUTH_REQUIRED`、`REGISTRATION_CLOSED` | 已登录但当前不允许该操作                       |
-| 404       | `NOT_FOUND`                                                                                         | 不存在或无权访问（两者不区分）                 |
-| 409       | `CONFLICT`                                                                                          | 状态冲突                                       |
-| 413       | `UPLOAD_TOO_LARGE`                                                                                  | 图片超过 10MB                                  |
-| 415       | `UPLOAD_UNSUPPORTED_TYPE`                                                                           | 图片格式不支持                                 |
-| 429       | `RATE_LIMITED`、`AUTH_LOCKED`                                                                       | 请求过于频繁、账号暂时锁定（附带重试等待秒数） |
+| HTTP 状态 | 错误码示例                                                                                                             | 含义                                           |
+| --------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 400       | `VALIDATION_FAILED`、`RECOVERY_LINK_INVALID`                                                                           | 输入格式错误（附带字段级错误）；恢复链接无效   |
+| 401       | `AUTH_REQUIRED`、`AUTH_INVALID_CREDENTIALS`、`AUTH_SESSION_EXPIRED`                                                    | 未登录、凭据错误、会话失效                     |
+| 403       | `AUTH_PASSWORD_CHANGE_REQUIRED`、`ACCOUNT_DISABLED`、`ADMIN_REAUTH_REQUIRED`、`REGISTRATION_CLOSED`、`ORIGIN_REJECTED` | 已登录但当前不允许该操作                       |
+| 404       | `NOT_FOUND`                                                                                                            | 不存在或无权访问（两者不区分）                 |
+| 409       | `CONFLICT`、`ACCOUNT_DELETED`                                                                                          | 状态冲突；已注销账号只读                       |
+| 413       | `UPLOAD_TOO_LARGE`                                                                                                     | 图片超过 10MB                                  |
+| 415       | `UPLOAD_UNSUPPORTED_TYPE`、`UNSUPPORTED_MEDIA_TYPE`                                                                    | 图片格式不支持；请求体不是 JSON                |
+| 429       | `RATE_LIMITED`、`AUTH_LOCKED`                                                                                          | 请求过于频繁、账号暂时锁定（附带重试等待秒数） |
 
 ---
 
@@ -223,3 +223,18 @@ POST /api/c/auth/login  { loginCode, password }
 | 无                                                  | 新增 `message:delivered`、`session:revoked`   | 实现"已送达"状态和"撤销后立即下线"              |
 | 图片：申请上传授权 → 直传对象存储                   | `POST .../attachments` 经由 API 上传          | 调整七                                          |
 | 用户名注册、登录                                    | 系统生成登录编号；`loginCode + password` 登录 | 账号修订指令                                    |
+
+## 9. Phase 2 实现补充
+
+以下细节在 Phase 2 实现时确定，不改变已确认的产品需求：
+
+- **管理员临时登录凭据**：`POST /api/a/auth/login` 密码正确后，下发的仍是管理员 Cookie `__Host-pc_a`，但对应的会话尚未通过 MFA（`mfa_verified_at` 为空），5 分钟后失效，只能调用 `/auth/mfa` 和 `/auth/mfa/setup`。MFA 通过后更换令牌并升级为正式会话（防止会话固定攻击）。
+- **`GET /auth/mfa/setup`** 同时返回 `otpauthUrl` 和 Base32 密钥 `secret`，供无法扫码时手动输入。
+- **恢复码**：10 个，格式 `XXXXX-XXXXX`，输入时忽略大小写、空格和横线；数据库只保存 SHA-256。使用恢复码登录会写审计日志并记录剩余数量。
+- **重新验证**（`/auth/reauth`）只接受 TOTP 或恢复码，不要求再次输入密码。
+- **管理员账号的创建和 MFA 重置**不提供网页接口，只能在服务器上执行管理命令：`create`、`reset-password`、`reset-mfa`（解除 MFA 的同时更换密码，防止知道旧密码的人抢先绑定）。
+- **登录失败计数**：密码这一步正确不计为成功，只有 MFA 通过才算登录成功；MFA 验证码错误、修改密码时当前密码错误，都计入失败次数。
+- **恢复链接**按 IP 限流（每个 IP 连续 5 次无效令牌锁定 15 分钟）。停用、注销、临时密码重置都会作废未使用的恢复链接；停用状态的账号不能生成恢复链接。
+- **客户列表默认不含已注销账号**，需用 `status=deleted` 查看。`q` 中的 `%`、`_` 按普通字符匹配；手机号只比较数字。
+- **`DELETE /customers/:id/sessions`** 返回 `{ revoked: 数量 }`。
+- **审计日志**：`GET /audit-logs` 按 ID 倒序，每页 50 条；元数据字段名含 password、token、secret、recovery code、totp 时服务端直接拒绝写入。

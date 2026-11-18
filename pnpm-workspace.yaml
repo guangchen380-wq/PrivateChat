@@ -13,4 +13,5 @@ networkConcurrency: 4
 allowBuilds:
   '@prisma/engines': true
   '@swc/core': true
+  argon2: true
   prisma: true

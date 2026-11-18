@@ -12,6 +12,10 @@ export const REDACTED_PATHS = [
   '*.newPassword',
   '*.currentPassword',
   '*.token',
+  '*.temporaryPassword',
+  '*.recoveryCodes',
+  '*.code',
+  '*.phone',
 ];
 
 @Module({
