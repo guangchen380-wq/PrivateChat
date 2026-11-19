@@ -122,6 +122,19 @@ export class CustomerSessionService {
     return result.count === 1;
   }
 
+  /** 事务提交后断开对应在线 Socket（撤销登录态）。 */
+  disconnectLiveSession(sessionId: string, reason: SessionRevokeReason): void {
+    this.realtime.disconnectCustomerBySession(sessionId, reason);
+  }
+
+  disconnectLiveCustomer(
+    customerId: string,
+    reason: SessionRevokeReason,
+    exceptSessionId?: string,
+  ): void {
+    this.realtime.disconnectCustomerByCustomerId(customerId, reason, exceptSessionId);
+  }
+
   async revokeAll(
     db: Db,
     customerId: string,

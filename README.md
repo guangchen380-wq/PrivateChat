@@ -63,3 +63,10 @@
 3. 定时 `pnpm prod:backup`（可选异地 S3）
 
 生产栈：PostgreSQL + API 容器 + Caddy（HTTPS、双域名静态站与反代）。
+
+## V1.1 验收与规模测试
+
+- 冻结范围：[docs/v1.1-freeze.md](docs/v1.1-freeze.md)
+- 人工记录表：[docs/acceptance-manual-phase-9.md](docs/acceptance-manual-phase-9.md)
+- 全量 OPS-01（500×1000 消息）：`OPS01_CUSTOMERS=500 OPS01_MESSAGES=1000 pnpm test:ops-scale`
+- 长时 OPS-02：`OPS02_CLIENTS=500 OPS02_DURATION_MS=600000 pnpm test:ops-socket`

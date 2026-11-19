@@ -7,12 +7,13 @@ function connect(
   origin: string,
   cookieHeader: string,
   port: number,
+  transports: ('websocket' | 'polling')[] = ['websocket'],
 ): Promise<Socket> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('Socket 连接超时')), 10_000);
     let settled = false;
     const socket = io(`http://127.0.0.1:${port}${path}`, {
-      transports: ['websocket'],
+      transports,
       reconnection: false,
       extraHeaders: { Origin: origin, Cookie: cookieHeader },
     });
@@ -49,8 +50,26 @@ export function connectCustomer(browser: Browser, port: number): Promise<Socket>
   return connect('/customer', CUSTOMER_ORIGIN, browser.cookieHeader, port);
 }
 
+export function connectCustomerPolling(browser: Browser, port: number): Promise<Socket> {
+  return connect('/customer', CUSTOMER_ORIGIN, browser.cookieHeader, port, ['polling']);
+}
+
 export function connectAdmin(browser: Browser, port: number): Promise<Socket> {
   return connect('/admin', ADMIN_ORIGIN, browser.cookieHeader, port);
+}
+
+export function waitForDisconnect(socket: Socket, timeoutMs = 8000): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!socket.connected) {
+      resolve('not-connected');
+      return;
+    }
+    const timer = setTimeout(() => reject(new Error('等待 Socket 断开超时')), timeoutMs);
+    socket.once('disconnect', (reason) => {
+      clearTimeout(timer);
+      resolve(reason);
+    });
+  });
 }
 
 export function waitForMessageNew(socket: Socket, timeoutMs = 5000): Promise<ChatMessage> {

@@ -1,15 +1,8 @@
 import type { ChatMessage, ConversationCursors } from '@privatechat/shared';
+import { formatChatMessageTime } from '@privatechat/shared';
 import { useEffect, useRef, useState } from 'react';
 import { adminOutboundStatus, OUTBOUND_STATUS_LABEL } from '../lib/message-status.js';
 import { ImageLightbox } from './ImageLightbox.js';
-
-function formatTime(iso: string): string {
-  try {
-    return new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-  } catch {
-    return '';
-  }
-}
 
 function MessageBubble({
   message,
@@ -55,7 +48,7 @@ function MessageBubble({
         ) : null}
       </div>
       <div className={`flex gap-2 text-xs text-slate-500 ${mine ? 'flex-row-reverse' : ''}`}>
-        <time>{formatTime(message.createdAt)}</time>
+        <time>{formatChatMessageTime(message.createdAt)}</time>
         {status ? <span>{status}</span> : null}
       </div>
     </article>

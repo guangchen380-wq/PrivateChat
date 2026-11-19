@@ -25,7 +25,9 @@
     "prod:down": "docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.production down",
     "prod:backup": "node infra/scripts/backup-database.mjs",
     "verify:caddy": "node infra/scripts/verify-caddyfile.mjs",
-    "check:secrets": "node infra/scripts/check-secrets-in-repo.mjs"
+    "check:secrets": "node infra/scripts/check-secrets-in-repo.mjs",
+    "test:ops-scale": "pnpm --filter @privatechat/api test:ops-scale",
+    "test:ops-socket": "pnpm --filter @privatechat/api test:ops-socket-load"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

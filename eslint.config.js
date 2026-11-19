@@ -62,6 +62,7 @@ export default tseslint.config(
       'infra/scripts/**/*.mjs',
       'apps/*/scripts/**/*.mjs',
       'apps/api/src/cli/**/*.ts',
+      'apps/api/test/**/*.ts',
     ],
     rules: { 'no-console': 'off' },
   },

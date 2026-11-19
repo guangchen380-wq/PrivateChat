@@ -7,8 +7,8 @@ export default defineConfig({
     globalSetup: ['./test/global-setup.ts'],
     setupFiles: ['./test/setup-e2e.ts'],
     fileParallelism: false,
-    testTimeout: 30_000,
-    hookTimeout: 60_000,
+    testTimeout: 180_000,
+    hookTimeout: 1_800_000,
   },
   plugins: [swc.vite({ module: { type: 'es6' } })],
 });

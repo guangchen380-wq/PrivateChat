@@ -15,6 +15,7 @@ import {
   STRONG_PASSWORD,
   type TestApp,
 } from './helpers.js';
+import { closeSocket, connectCustomer } from './socket-helpers.js';
 
 let t: TestApp;
 let admin: Awaited<ReturnType<typeof seedAdmin>>;
@@ -337,6 +338,20 @@ describe('ACC-16..20: account deletion', () => {
     });
     expect(conversations).toHaveLength(1);
     expect(conversations[0]!.lastSeq).toBe(0n);
+  });
+});
+
+describe('ADM-05: revoke device invalidates live session', () => {
+  it('revoked device cannot call customer API while socket may still be open', async () => {
+    const { browser, customerId } = await registerCustomer(t);
+    const socket = await connectCustomer(browser, t.port);
+    const list = await ops.get(`/api/a/customers/${customerId}/sessions`);
+    expect(list.body).toHaveLength(1);
+    expect(
+      (await ops.delete(`/api/a/customers/${customerId}/sessions/${list.body[0].id}`)).status,
+    ).toBe(204);
+    expect((await browser.get('/api/c/me')).status).toBe(401);
+    await closeSocket(socket);
   });
 });
 

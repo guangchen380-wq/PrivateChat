@@ -38,6 +38,9 @@ export class RealtimeHub {
   private customerServer: Server | null = null;
   private adminServer: Server | null = null;
   private readonly contexts = new Map<string, SocketCtx>();
+  /** 避免仅依赖 server 引用时无法主动断开（例如测试中 afterInit 顺序差异）。 */
+  private readonly customerClients = new Map<string, Socket>();
+  private readonly adminClients = new Map<string, Socket>();
 
   bindCustomerServer(server: Server): void {
     this.customerServer = server;
@@ -49,6 +52,8 @@ export class RealtimeHub {
 
   setContext(socket: Socket, ctx: SocketCtx): void {
     this.contexts.set(socket.id, ctx);
+    if (ctx.kind === 'customer') this.customerClients.set(socket.id, socket);
+    else this.adminClients.set(socket.id, socket);
   }
 
   getContext(socketId: string): SocketCtx | undefined {
@@ -57,17 +62,23 @@ export class RealtimeHub {
 
   removeSocket(socket: Socket): void {
     this.contexts.delete(socket.id);
+    this.customerClients.delete(socket.id);
+    this.adminClients.delete(socket.id);
   }
 
   /** E2E：清掉跨用例遗留的 Socket，避免污染下一用例握手。 */
   disconnectAllForTest(): void {
-    for (const socket of this.customerServer?.sockets?.sockets?.values() ?? []) {
-      socket.disconnect(true);
-    }
-    for (const socket of this.adminServer?.sockets?.sockets?.values() ?? []) {
+    for (const socket of [
+      ...this.customerClients.values(),
+      ...this.adminClients.values(),
+      ...(this.customerServer?.sockets?.sockets?.values() ?? []),
+      ...(this.adminServer?.sockets?.sockets?.values() ?? []),
+    ]) {
       socket.disconnect(true);
     }
     this.contexts.clear();
+    this.customerClients.clear();
+    this.adminClients.clear();
   }
 
   setViewing(socketId: string, viewing: boolean, conversationId?: string): void {
@@ -152,14 +163,24 @@ export class RealtimeHub {
     match: (ctx: CustomerSocketCtx) => boolean,
     reason: SessionRevokeReason,
   ): void {
-    if (!this.customerServer) return;
+    const server = this.customerServer;
+    if (!server?.sockets?.sockets) return;
     const payload = { reason: revokeReasonToSocket(reason) };
-    for (const [socketId, ctx] of this.contexts) {
+    for (const [socketId, ctx] of [...this.contexts]) {
       if (ctx.kind !== 'customer' || !match(ctx)) continue;
-      const socket = this.customerServer.sockets.sockets.get(socketId);
-      socket?.emit('session:revoked', payload);
-      socket?.disconnect(true);
+      const socket = this.customerClients.get(socketId) ?? server.sockets.sockets.get(socketId);
+      if (!socket) {
+        this.contexts.delete(socketId);
+        continue;
+      }
+      try {
+        socket.emit('session:revoked', payload);
+        socket.disconnect(true);
+      } catch {
+        /* 会话已撤销；Socket 断开失败不应影响 HTTP 响应 */
+      }
       this.contexts.delete(socketId);
+      this.customerClients.delete(socketId);
     }
   }
 
@@ -182,14 +203,24 @@ export class RealtimeHub {
     match: (ctx: AdminSocketCtx) => boolean,
     reason: SessionRevokeReason,
   ): void {
-    if (!this.adminServer) return;
+    const server = this.adminServer;
+    if (!server?.sockets?.sockets && this.adminClients.size === 0) return;
     const payload = { reason: revokeReasonToSocket(reason) };
-    for (const [socketId, ctx] of this.contexts) {
+    for (const [socketId, ctx] of [...this.contexts]) {
       if (ctx.kind !== 'admin' || !match(ctx)) continue;
-      const socket = this.adminServer.sockets.sockets.get(socketId);
-      socket?.emit('session:revoked', payload);
-      socket?.disconnect(true);
+      const socket = this.adminClients.get(socketId) ?? server?.sockets.sockets.get(socketId);
+      if (!socket) {
+        this.contexts.delete(socketId);
+        continue;
+      }
+      try {
+        socket.emit('session:revoked', payload);
+        socket.disconnect(true);
+      } catch {
+        /* 同上 */
+      }
       this.contexts.delete(socketId);
+      this.adminClients.delete(socketId);
     }
   }
 

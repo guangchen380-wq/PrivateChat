@@ -409,6 +409,7 @@ export class AdminCustomersService {
         tx,
       );
     });
+    this.customerSessions.disconnectLiveSession(sessionId, 'admin_revoked');
   }
 
   async listNotes(customerId: string): Promise<AdminCustomerNote[]> {
@@ -529,8 +530,8 @@ export class AdminCustomersService {
 
   async revokeAllSessions(adminId: string, customerId: string, ip: string): Promise<number> {
     await this.findMutableOrThrow(customerId);
-    return this.prisma.$transaction(async (tx) => {
-      const revoked = await this.customerSessions.revokeAll(tx, customerId, 'admin_revoked');
+    const revoked = await this.prisma.$transaction(async (tx) => {
+      const count = await this.customerSessions.revokeAll(tx, customerId, 'admin_revoked');
       await this.audit.log(
         {
           actorType: 'admin',
@@ -539,12 +540,16 @@ export class AdminCustomersService {
           targetType: 'customer',
           targetId: customerId,
           ip,
-          metadata: { revokedSessions: revoked },
+          metadata: { revokedSessions: count },
         },
         tx,
       );
-      return revoked;
+      return count;
     });
+    if (revoked > 0) {
+      this.customerSessions.disconnectLiveCustomer(customerId, 'admin_revoked');
+    }
+    return revoked;
   }
 
   private async findOrThrow(customerId: string): Promise<CustomerWithConversation> {
