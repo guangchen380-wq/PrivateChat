@@ -22,7 +22,7 @@ import { CustomerSessionService } from '../customer-auth/customer-session.servic
 import { ConversationService } from './conversation.service.js';
 import { MessageService } from './message.service.js';
 import { CONV_ROOM, RealtimeHub } from './realtime.hub.js';
-import { cookieToken, expectedOrigin, handshakeMeta } from './socket-handshake.js';
+import { cookieToken, expectedOrigin, handshakeMeta, handshakeOriginOk } from './socket-handshake.js';
 import { parseSeq } from './seq.js';
 
 @WebSocketGateway({ namespace: '/customer' })
@@ -45,19 +45,23 @@ export class CustomerGateway implements OnGatewayInit, OnGatewayConnection, OnGa
   }
 
   async handleConnection(client: Socket): Promise<void> {
-    const origin = client.handshake.headers.origin;
-    if (origin !== expectedOrigin(this.config, 'customer')) {
+    if (!handshakeOriginOk(this.config, 'customer', client.request)) {
+      this.logger.warn(
+        `客户 Socket 拒绝：Origin=${client.handshake.headers.origin ?? '(无)'}，期望 ${expectedOrigin(this.config, 'customer')}`,
+      );
       client.disconnect(true);
       return;
     }
     const token = cookieToken('customer', client.request);
     if (!token) {
+      this.logger.warn('客户 Socket 拒绝：未携带登录 Cookie');
       client.disconnect(true);
       return;
     }
     const meta = handshakeMeta(client.request);
     const auth = await this.sessions.authenticate(token, meta);
     if (!auth) {
+      this.logger.warn('客户 Socket 拒绝：会话无效或已过期');
       client.disconnect(true);
       return;
     }

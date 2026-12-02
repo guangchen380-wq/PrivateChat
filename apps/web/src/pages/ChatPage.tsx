@@ -31,6 +31,9 @@ export function ChatPage() {
             {chat.conversation?.displayName ?? '服务号'}
           </h1>
           <p className="text-xs text-slate-500">{statusLabel(chat.socketStatus)}</p>
+          {chat.socketStatus !== 'connected' ? (
+            <p className="text-xs text-amber-700">实时通道未就绪时，收发走普通网络，约每 12 秒同步一次。</p>
+          ) : null}
         </div>
         <Link to="/settings" className="text-sm text-emerald-700">
           设置

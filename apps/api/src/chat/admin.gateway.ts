@@ -23,7 +23,7 @@ import { AdminSessionService } from '../admin-auth/admin-session.service.js';
 import { ConversationService } from './conversation.service.js';
 import { MessageService } from './message.service.js';
 import { ADMIN_ROOM, RealtimeHub } from './realtime.hub.js';
-import { cookieToken, expectedOrigin, handshakeMeta } from './socket-handshake.js';
+import { cookieToken, handshakeMeta, handshakeOriginOk } from './socket-handshake.js';
 import { parseSeq } from './seq.js';
 
 @WebSocketGateway({ namespace: '/admin' })
@@ -46,7 +46,7 @@ export class AdminGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
   }
 
   async handleConnection(client: Socket): Promise<void> {
-    if (client.handshake.headers.origin !== expectedOrigin(this.config, 'admin')) {
+    if (!handshakeOriginOk(this.config, 'admin', client.request)) {
       client.disconnect(true);
       return;
     }

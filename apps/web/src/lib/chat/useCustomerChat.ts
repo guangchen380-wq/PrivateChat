@@ -213,6 +213,18 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
     document.title = unreadCount > 0 ? `(${unreadCount}) PrivateChat` : 'PrivateChat';
   }, [unreadCount]);
 
+  /** Socket 不可用时定期 HTTP 同步，避免客户侧一直收不到后台回复。 */
+  useEffect(() => {
+    if (!enabled || socketStatus === 'connected') return;
+    const tick = () => {
+      const last = messagesRef.current.at(-1)?.seq ?? '0';
+      void syncAfter(last).catch(() => undefined);
+    };
+    const id = setInterval(tick, 12_000);
+    tick();
+    return () => clearInterval(id);
+  }, [enabled, socketStatus, syncAfter]);
+
   const sendText = useCallback(
     async (text: string) => {
       const trimmed = text.trim();

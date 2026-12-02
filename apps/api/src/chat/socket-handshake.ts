@@ -6,13 +6,19 @@ export function expectedOrigin(config: AppConfig, realm: 'customer' | 'admin'): 
   return realm === 'customer' ? config.customerOrigin : config.adminOrigin;
 }
 
+/** 去掉 Origin 末尾斜杠，避免与配置不一致导致 Socket 握手失败。 */
+export function normalizeOriginHeader(value: string | undefined): string | undefined {
+  if (typeof value !== 'string' || value.length === 0) return undefined;
+  return value.endsWith('/') ? value.slice(0, -1) : value;
+}
+
 export function handshakeOriginOk(
   config: AppConfig,
   realm: 'customer' | 'admin',
   req: IncomingMessage,
 ): boolean {
-  const expected = expectedOrigin(config, realm);
-  const origin = req.headers.origin;
+  const expected = normalizeOriginHeader(expectedOrigin(config, realm));
+  const origin = normalizeOriginHeader(req.headers.origin);
   return origin === expected;
 }
 
