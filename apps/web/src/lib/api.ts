@@ -13,6 +13,16 @@ export class ApiError extends Error {
   }
 }
 
+/** 优先展示字段级错误（如密码规则），避免只显示「请求参数有误」。 */
+export function formatApiError(err: ApiError): string {
+  if (err.fields) {
+    for (const msg of Object.values(err.fields)) {
+      if (msg) return msg;
+    }
+  }
+  return err.message;
+}
+
 async function parseError(res: Response): Promise<ApiError> {
   let body: unknown = {};
   try {

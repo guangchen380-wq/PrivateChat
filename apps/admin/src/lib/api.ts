@@ -13,6 +13,15 @@ export class ApiError extends Error {
   }
 }
 
+export function formatApiError(err: ApiError): string {
+  if (err.fields) {
+    for (const msg of Object.values(err.fields)) {
+      if (msg) return msg;
+    }
+  }
+  return err.message;
+}
+
 async function parseError(res: Response): Promise<ApiError> {
   let body: unknown = {};
   try {

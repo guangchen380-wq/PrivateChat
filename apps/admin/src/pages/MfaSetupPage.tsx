@@ -2,7 +2,7 @@ import { mfaCodeRequestSchema } from '@privatechat/shared';
 import { Button } from '@privatechat/ui';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { ApiError } from '../lib/api.js';
+import { ApiError, formatApiError } from '../lib/api.js';
 import { useAdminAuth } from '../providers/AdminAuthProvider.js';
 
 export function MfaSetupPage() {
@@ -35,7 +35,7 @@ export function MfaSetupPage() {
       const res = await auth.completeMfaSetup(parsed.data.code);
       setRecoveryCodes(res.recoveryCodes);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : '绑定失败');
+      setError(err instanceof ApiError ? formatApiError(err) : '绑定失败');
     } finally {
       setSubmitting(false);
     }

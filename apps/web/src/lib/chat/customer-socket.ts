@@ -10,7 +10,8 @@ export function connectCustomerSocket(handlers: {
 }): Socket {
   const socket = io('/customer', {
     path: '/socket.io',
-    transports: ['websocket', 'polling'],
+    // 先 polling 再升级 WebSocket，跨境网络更稳（NET-04）
+    transports: ['polling', 'websocket'],
     withCredentials: true,
     reconnection: true,
   });
@@ -18,6 +19,7 @@ export function connectCustomerSocket(handlers: {
   handlers.onStatus('connecting');
   socket.on('connect', () => handlers.onStatus('connected'));
   socket.on('disconnect', () => handlers.onStatus('disconnected'));
+  socket.on('connect_error', () => handlers.onStatus('disconnected'));
   socket.on('connection:ready', () => handlers.onStatus('connected'));
   socket.on('message:new', (msg: ChatMessage) => handlers.onMessageNew(msg));
   socket.on('session:revoked', () => handlers.onSessionRevoked?.());

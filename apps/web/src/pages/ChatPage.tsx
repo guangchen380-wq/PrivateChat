@@ -10,8 +10,8 @@ import { useAuth } from '../providers/AuthProvider.js';
 
 function statusLabel(status: string): string {
   if (status === 'connected') return '已连接';
-  if (status === 'connecting') return '连接中…';
-  return '未连接';
+  if (status === 'connecting') return '连接中…（可先发送消息）';
+  return '未连接（可先发送消息）';
 }
 
 export function ChatPage() {
@@ -43,7 +43,7 @@ export function ChatPage() {
         onLoadOlder={() => void chat.loadOlder()}
       />
       <ChatComposer
-        disabled={chat.socketStatus !== 'connected'}
+        disabled={chat.loading || !chat.conversation}
         sending={chat.sending}
         onSendText={(t) => void chat.sendText(t)}
         onSendImage={(f) => void chat.sendImage(f)}

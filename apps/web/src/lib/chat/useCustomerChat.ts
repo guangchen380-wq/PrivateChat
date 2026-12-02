@@ -219,16 +219,19 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
       if (!trimmed || sending) return;
       setSending(true);
       try {
-        await apiPost<ChatMessage>('/api/c/messages', {
+        const msg = await apiPost<ChatMessage>('/api/c/messages', {
           clientMessageId: crypto.randomUUID(),
           kind: 'text',
           text: trimmed,
         });
+        ingest([msg]);
+        const conv = await apiGet<CustomerConversationResponse>('/api/c/conversation');
+        applyConversation(conv);
       } finally {
         setSending(false);
       }
     },
-    [sending],
+    [sending, ingest, applyConversation],
   );
 
   const sendImage = useCallback(
@@ -240,16 +243,19 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
           '/api/c/attachments',
           file,
         );
-        await apiPost<ChatMessage>('/api/c/messages', {
+        const msg = await apiPost<ChatMessage>('/api/c/messages', {
           clientMessageId: crypto.randomUUID(),
           kind: 'image',
           attachmentId,
         });
+        ingest([msg]);
+        const conv = await apiGet<CustomerConversationResponse>('/api/c/conversation');
+        applyConversation(conv);
       } finally {
         setSending(false);
       }
     },
-    [sending],
+    [sending, ingest, applyConversation],
   );
 
   const loadOlder = useCallback(async () => {

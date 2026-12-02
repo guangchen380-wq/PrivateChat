@@ -1,8 +1,8 @@
-import { customerRegisterRequestSchema } from '@privatechat/shared';
+import { customerRegisterRequestSchema, CUSTOMER_PASSWORD_MIN_LENGTH } from '@privatechat/shared';
 import { Button } from '@privatechat/ui';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ApiError } from '../lib/api.js';
+import { ApiError, formatApiError } from '../lib/api.js';
 import { useAuth } from '../providers/AuthProvider.js';
 
 export function RegisterPage() {
@@ -51,7 +51,7 @@ export function RegisterPage() {
       if (err instanceof ApiError && err.code === 'REGISTRATION_CLOSED') {
         setOpen(false);
       }
-      setError(err instanceof ApiError ? err.message : '注册失败');
+      setError(err instanceof ApiError ? formatApiError(err) : '注册失败');
     } finally {
       setSubmitting(false);
     }
@@ -114,6 +114,10 @@ export function RegisterPage() {
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
           />
+          <span className="text-xs text-slate-500">
+            至少 {CUSTOMER_PASSWORD_MIN_LENGTH}{' '}
+            位，避免 123456、111111 等常见弱密码，且至少包含 4 种不同字符。
+          </span>
         </label>
         <label className="flex flex-col gap-1 text-sm text-slate-700">
           确认密码

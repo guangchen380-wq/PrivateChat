@@ -15,7 +15,7 @@ export function connectAdminSocket(handlers: {
 }): Socket {
   const socket = io('/admin', {
     path: '/socket.io',
-    transports: ['websocket', 'polling'],
+    transports: ['polling', 'websocket'],
     withCredentials: true,
     reconnection: true,
   });
