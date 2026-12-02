@@ -4,7 +4,7 @@
 
 - Linux 服务器（建议香港区），已安装 Docker 与 Compose v2
 - 域名 `CUSTOMER_DOMAIN`、`ADMIN_DOMAIN` A 记录指向服务器
-- S3 兼容桶（附件 + 可选备份桶）
+- 图片：`STORAGE_DRIVER=local`（默认 compose 卷）或 S3 兼容桶；备份桶可选
 - 在 `apps/api/.env.production` 与 `infra/.env.production` 中填入密钥（**勿提交 Git**）
 
 ## 2. 构建与启动
@@ -44,7 +44,7 @@ pnpm prod:backup
 **恢复演练（新主机）：**
 
 1. 启动空 `postgres`，执行 `gunzip -c backup.sql.gz | psql ...`
-2. 同步附件桶到生产 `STORAGE_S3_BUCKET`
+2. 若使用 S3：同步附件桶到生产 `STORAGE_S3_BUCKET`；若 `local`：备份 `object_storage` 卷或服务器目录
 3. `pnpm prod:up` 后验证聊天记录与图片
 
 ## 5. 监控

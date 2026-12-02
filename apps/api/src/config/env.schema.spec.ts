@@ -68,6 +68,18 @@ describe('loadConfig', () => {
     expect(loadConfig(production).nodeEnv).toBe('production');
   });
 
+  it('accepts production with local object storage', () => {
+    const localProd = {
+      ...base,
+      NODE_ENV: 'production',
+      CUSTOMER_ORIGIN: 'https://chat.example.com',
+      ADMIN_ORIGIN: 'https://admin.example.com',
+      STORAGE_DRIVER: 'local',
+      STORAGE_LOCAL_ROOT: '/var/lib/privatechat/object-storage',
+    };
+    expect(loadConfig(localProd).storage.driver).toBe('local');
+  });
+
   it('refuses weakened password hashing parameters in production', () => {
     expect(() => loadConfig({ ...production, ARGON2_MEMORY_KIB: '4096' })).toThrow(
       /ARGON2_MEMORY_KIB/,

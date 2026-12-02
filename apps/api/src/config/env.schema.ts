@@ -66,13 +66,6 @@ export const envSchema = z
         ctx.addIssue({ code: 'custom', path: [key], message: '生产环境必须使用 https' });
       }
     }
-    if (env.NODE_ENV === 'production' && env.STORAGE_DRIVER !== 's3') {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['STORAGE_DRIVER'],
-        message: '生产环境必须使用 s3 存储',
-      });
-    }
     if (env.STORAGE_DRIVER === 's3') {
       for (const key of [
         'STORAGE_S3_ENDPOINT',
