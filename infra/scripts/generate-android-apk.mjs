@@ -148,7 +148,7 @@ async function findApk(dir) {
       const full = resolve(current, e.name);
       if (e.isDirectory()) {
         const hit = await walk(full);
-        if hit) return hit;
+        if (hit) return hit;
       } else if (e.name.toLowerCase().endsWith('.apk')) {
         return full;
       }
