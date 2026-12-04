@@ -9,10 +9,17 @@
 ### 方式 A：仓库脚本（推荐，需 Node 与 GitHub 已 push）
 
 ```bash
-pnpm prod:static          # 读取本地 manifest 版本号
-pnpm generate:apk         # 调用 PWABuilder CloudAPK，输出到 apps/web/public/downloads/
-DEPLOY_SSH=root@你的VPS pnpm deploy:apk   # 上传并在服务器 prod:static
+pnpm prod:static
+# 首次须设置签名密码（自行记录；用于生成 keystore，勿提交 Git）
+export APK_SIGNING_PASSWORD='你的强密码'   # Windows: $env:APK_SIGNING_PASSWORD='...'
+pnpm generate:apk         # 已签名 APK + .well-known/assetlinks.json
+pnpm prod:static
+DEPLOY_SSH=root@你的VPS pnpm deploy:apk
 ```
+
+**勿选未签名包**：`signingMode: none` 的 APK 在手机上会提示「应用未安装 / 软件包似乎无效」。脚本默认 `new`/`mine` 签名。
+
+再次打包时保留 `infra/apk-signing/privatechat.keystore`，用同一 `APK_SIGNING_PASSWORD` 执行 `generate:apk` 即可覆盖安装。
 
 线上 `manifest` / 图标暂时 404 时，脚本会用 GitHub Raw 上的 `pwabuilder-manifest.webmanifest` 打包（壳内仍打开 `https://chat.hongyuanchat.com`）。
 
@@ -23,7 +30,7 @@ DEPLOY_SSH=root@你的VPS pnpm deploy:apk   # 上传并在服务器 prod:static
    - `https://chat.hongyuanchat.com/manifest.webmanifest`
 2. 打开 [PWABuilder](https://www.pwabuilder.com/)，输入 `https://chat.hongyuanchat.com`，点 **Start**。
 3. 在 **Package for stores** 中选择 **Android**。
-4. 按向导生成并下载 **APK**（或 AAB；分发给客户用 **APK** 更直接）。
+4. 按向导生成并下载 **APK**；签名选 **Create new**（不要选 None）。
 5. 将文件重命名为 `privatechat-customer.apk`。
 6. 复制到仓库：`apps/web/public/downloads/privatechat-customer.apk`。
 7. 本地执行 `pnpm prod:static`，在服务器 `git pull` 后同样执行 `pnpm prod:static` 并 `restart caddy`。

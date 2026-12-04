@@ -33,6 +33,10 @@
 		root * /srv/customer
 		file_server
 	}
+	handle /.well-known/* {
+		root * /srv/customer
+		file_server
+	}
 	handle {
 		root * /srv/customer
 		try_files {path} /index.html

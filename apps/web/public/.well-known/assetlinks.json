@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.hongyuanchat.privatechat",
+        "sha256_cert_fingerprints": ["8D:CE:AA:A8:0B:94:3D:48:0E:B5:C5:99:C9:C1:50:C3:2F:E3:8B:BA:9C:6E:C4:6E:8D:03:6D:5D:3B:8E:07:37"]
+      }
+    }]
