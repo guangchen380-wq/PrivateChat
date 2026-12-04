@@ -41,6 +41,8 @@ export class RealtimeHub {
   /** 避免仅依赖 server 引用时无法主动断开（例如测试中 afterInit 顺序差异）。 */
   private readonly customerClients = new Map<string, Socket>();
   private readonly adminClients = new Map<string, Socket>();
+  /** Socket 断开时，运营者通过 HTTP 声明正在查看的会话。 */
+  private readonly adminHttpViewing = new Map<string, string>();
 
   bindCustomerServer(server: Server): void {
     this.customerServer = server;
@@ -99,7 +101,17 @@ export class RealtimeHub {
     void socket.join(CONV_ROOM(conversationId));
   }
 
+  setAdminHttpViewing(adminId: string, conversationId: string | null): void {
+    if (conversationId) this.adminHttpViewing.set(adminId, conversationId);
+    else this.adminHttpViewing.delete(adminId);
+  }
+
   isRecipientViewing(conversationId: string, recipient: ChatSide): boolean {
+    if (recipient === 'admin') {
+      for (const convId of this.adminHttpViewing.values()) {
+        if (convId === conversationId) return true;
+      }
+    }
     for (const ctx of this.contexts.values()) {
       if (recipient === 'customer' && ctx.kind === 'customer') {
         if (ctx.conversationId === conversationId && ctx.viewing) return true;

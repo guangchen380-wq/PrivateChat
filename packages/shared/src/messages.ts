@@ -61,6 +61,16 @@ export const messageSyncQuerySchema = z.object({
   afterSeq: seqString.default('0'),
 });
 
+/** 运营者 HTTP 上报正在查看会话（Socket 不可用时的 MSG-09 回退）。 */
+export const adminConversationViewingSchema = z.object({
+  viewing: z.boolean(),
+});
+
+/** 运营者 HTTP 上报已读游标。 */
+export const adminReceiptSeqSchema = z.object({
+  seq: seqString,
+});
+
 export const conversationChangesQuerySchema = z.object({
   since: z.iso.datetime({ message: 'since 必须是 ISO 8601 时间' }),
 });

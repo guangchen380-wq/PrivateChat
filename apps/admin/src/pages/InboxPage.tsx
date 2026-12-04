@@ -146,7 +146,23 @@ export function InboxPage() {
     );
   }, [selectedId]);
 
-  const chat = useAdminChat(convId, socket, socketStatus, Boolean(selectedId && convId));
+  const patchSelectedUnread = useCallback((unreadCount: number) => {
+    if (!selectedId) return;
+    setItems((prev) =>
+      prev.map((c) => (c.id === selectedId ? { ...c, unreadCount } : c)),
+    );
+    void apiGet<{ totalUnread: number }>('/api/a/unread-summary').then((s) =>
+      setTotalUnread(s.totalUnread),
+    );
+  }, [selectedId]);
+
+  const chat = useAdminChat(
+    convId,
+    socket,
+    socketStatus,
+    Boolean(selectedId && convId),
+    patchSelectedUnread,
+  );
 
   const listPanel = (
     <section className="flex h-full min-h-0 flex-col border-r border-slate-200 bg-white">

@@ -52,6 +52,7 @@ export function useAdminChat(
   socket: Socket | null,
   socketStatus: SocketStatus,
   enabled: boolean,
+  onUnreadChange?: (unreadCount: number) => void,
 ) {
   const [conversation, setConversation] = useState<AdminConversationResponse | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -67,19 +68,46 @@ export function useAdminChat(
     setMessages((prev) => mergeMessages(prev, items));
   }, []);
 
+  const applyConversation = useCallback(
+    (conv: AdminConversationResponse) => {
+      setConversation(conv);
+      onUnreadChange?.(conv.unreadCount);
+    },
+    [onUnreadChange],
+  );
+
+  const acknowledgeAdminReceipts = useCallback(
+    async (convId: string, seq: string) => {
+      if (document.visibilityState !== 'visible') return;
+      if (socket?.connected) {
+        emitDelivered(socket, convId, seq);
+        emitViewing(socket, convId, true);
+        emitRead(socket, convId, seq);
+        return;
+      }
+      await apiPost(`/api/a/conversations/${convId}/viewing`, { viewing: true });
+      await apiPost(`/api/a/conversations/${convId}/read`, { seq });
+      const conv = await apiGet<AdminConversationResponse>(`/api/a/conversations/${convId}`);
+      applyConversation(conv);
+    },
+    [socket, applyConversation],
+  );
+
   const loadInitial = useCallback(async (convId: string) => {
     setLoading(true);
     try {
       const conv = await apiGet<AdminConversationResponse>(`/api/a/conversations/${convId}`);
-      setConversation(conv);
+      applyConversation(conv);
       const history = await apiGet<MessageHistoryResponse>(
         `/api/a/conversations/${convId}/messages?limit=30`,
       );
       setMessages(history.items.slice().reverse());
+      const newest = history.items[0]?.seq;
+      if (newest) await acknowledgeAdminReceipts(convId, newest);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyConversation, acknowledgeAdminReceipts]);
 
   const notifyCustomerMessages = useCallback((known: Set<string>, items: ChatMessage[]) => {
     const prefs = loadPrefs();
@@ -102,33 +130,31 @@ export function useAdminChat(
       );
       notifyCustomerMessages(known, data.items);
       ingest(data.items);
-      setConversation((prev) =>
-        prev
+      setConversation((prev) => {
+        const next = prev
           ? {
               ...prev,
               lastSeq: data.lastSeq,
               unreadCount: data.unreadCount,
               cursors: data.cursors,
             }
-          : prev,
-      );
+          : prev;
+        if (next) onUnreadChange?.(next.unreadCount);
+        return next;
+      });
       return data;
     },
-    [ingest, notifyCustomerMessages],
+    [ingest, notifyCustomerMessages, onUnreadChange],
   );
 
   const pullLatest = useCallback(
     async (convId: string) => {
       const last = messagesRef.current.at(-1)?.seq ?? '0';
       await syncAfter(convId, last).catch(() => undefined);
-      if (!socket?.connected || document.visibilityState !== 'visible') return;
       const newest = messagesRef.current.at(-1);
-      if (!newest) return;
-      emitDelivered(socket, convId, newest.seq);
-      emitViewing(socket, convId, true);
-      emitRead(socket, convId, newest.seq);
+      if (newest) await acknowledgeAdminReceipts(convId, newest.seq).catch(() => undefined);
     },
-    [socket, syncAfter],
+    [syncAfter, acknowledgeAdminReceipts],
   );
 
   useEffect(() => {
@@ -138,6 +164,19 @@ export function useAdminChat(
     void loadInitial(conversationId);
     if (socket) joinConversation(socket, conversationId);
   }, [enabled, conversationId, loadInitial, socket]);
+
+  useEffect(() => {
+    if (!enabled || !conversationId) return;
+    return () => {
+      if (socket?.connected) {
+        emitViewing(socket, conversationId, false);
+        return;
+      }
+      void apiPost(`/api/a/conversations/${conversationId}/viewing`, { viewing: false }).catch(
+        () => undefined,
+      );
+    };
+  }, [enabled, conversationId, socket]);
 
   useEffect(() => {
     if (!socket || !conversationId || !enabled) return;
@@ -191,12 +230,8 @@ export function useAdminChat(
         const conv = await apiGet<AdminConversationResponse>(
           `/api/a/conversations/${conversationId}`,
         );
-        setConversation(conv);
-        emitDelivered(socket, conversationId, msg.seq);
-        if (document.visibilityState === 'visible') {
-          emitViewing(socket, conversationId, true);
-          emitRead(socket, conversationId, msg.seq);
-        }
+        applyConversation(conv);
+        void acknowledgeAdminReceipts(conversationId, msg.seq);
       })();
     };
 
@@ -214,23 +249,29 @@ export function useAdminChat(
       socket.off('message:new', onNew);
       socket.off('connect', onConnect);
     };
-  }, [socket, conversationId, enabled, ingest, pullLatest]);
+  }, [socket, conversationId, enabled, ingest, pullLatest, applyConversation, acknowledgeAdminReceipts]);
 
   useEffect(() => {
-    if (!socket || !conversationId || !enabled || socketStatus !== 'connected') return;
+    if (!conversationId || !enabled) return;
 
     const onVis = () => {
       const visible = document.visibilityState === 'visible';
-      emitViewing(socket, conversationId, visible);
+      if (socket?.connected) {
+        emitViewing(socket, conversationId, visible);
+      } else {
+        void apiPost(`/api/a/conversations/${conversationId}/viewing`, { viewing: visible }).catch(
+          () => undefined,
+        );
+      }
       if (visible) {
         const last = messagesRef.current.at(-1)?.seq;
-        if (last) emitRead(socket, conversationId, last);
+        if (last) void acknowledgeAdminReceipts(conversationId, last);
       }
     };
     document.addEventListener('visibilitychange', onVis);
     onVis();
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, [socket, conversationId, enabled, socketStatus]);
+  }, [socket, conversationId, enabled, acknowledgeAdminReceipts]);
 
   /**
    * 定时 HTTP 同步（含 Socket 显示已连接但推送失败的情况），保证无需刷新即可看到新消息。
@@ -271,12 +312,12 @@ export function useAdminChat(
         const conv = await apiGet<AdminConversationResponse>(
           `/api/a/conversations/${conversationId}`,
         );
-        setConversation(conv);
+        applyConversation(conv);
       } finally {
         setSending(false);
       }
     },
-    [conversationId, sending, ingest],
+    [conversationId, sending, ingest, applyConversation],
   );
 
   const sendImage = useCallback(
@@ -297,12 +338,12 @@ export function useAdminChat(
         const conv = await apiGet<AdminConversationResponse>(
           `/api/a/conversations/${conversationId}`,
         );
-        setConversation(conv);
+        applyConversation(conv);
       } finally {
         setSending(false);
       }
     },
-    [conversationId, sending, ingest],
+    [conversationId, sending, ingest, applyConversation],
   );
 
   const loadOlder = useCallback(async () => {

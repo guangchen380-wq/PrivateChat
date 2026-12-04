@@ -16,6 +16,8 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import {
   type AdminConversationResponse,
   type AttachmentUploadResponse,
+  adminConversationViewingSchema,
+  adminReceiptSeqSchema,
   attachmentVariantQuerySchema,
   ErrorCode,
   IMAGE_MAX_BYTES,
@@ -39,6 +41,7 @@ import { ZodPipe } from '../common/zod-body.pipe.js';
 import { AttachmentService } from '../attachments/attachment.service.js';
 import { ConversationService } from './conversation.service.js';
 import { MessageService } from './message.service.js';
+import { RealtimeHub } from './realtime.hub.js';
 import { parseSeq } from './seq.js';
 
 @Controller('a')
@@ -48,6 +51,7 @@ export class AdminChatController {
     private readonly conversations: ConversationService,
     private readonly messages: MessageService,
     private readonly attachments: AttachmentService,
+    private readonly realtime: RealtimeHub,
   ) {}
 
   @Get('unread-summary')
@@ -86,6 +90,31 @@ export class AdminChatController {
   ): Promise<MessageSyncResponse> {
     await this.conversations.assertAdminConversation(conversationId);
     return this.messages.sync(conversationId, parseSeq(query.afterSeq), 'admin');
+  }
+
+  @Post('conversations/:conversationId/viewing')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async viewing(
+    @CurrentAdmin() auth: AdminAuth,
+    @Param('conversationId', uuidParam()) conversationId: string,
+    @Body(new ZodPipe(adminConversationViewingSchema))
+    body: z.output<typeof adminConversationViewingSchema>,
+  ): Promise<void> {
+    await this.conversations.assertAdminConversation(conversationId);
+    this.realtime.setAdminHttpViewing(
+      auth.admin.id,
+      body.viewing ? conversationId : null,
+    );
+  }
+
+  @Post('conversations/:conversationId/read')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async read(
+    @Param('conversationId', uuidParam()) conversationId: string,
+    @Body(new ZodPipe(adminReceiptSeqSchema)) body: z.output<typeof adminReceiptSeqSchema>,
+  ): Promise<void> {
+    await this.conversations.assertAdminConversation(conversationId);
+    await this.messages.markRead(conversationId, 'admin', parseSeq(body.seq));
   }
 
   @Post('conversations/:conversationId/messages')

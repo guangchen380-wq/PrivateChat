@@ -74,6 +74,20 @@ describe('MSG-04/08/12/13', () => {
     expect(read.body.unreadCount).toBe(0);
     await closeSocket(adminSocket);
 
+    for (let i = 0; i < 2; i++) {
+      expect((await customerSend(customer.browser, `再发${i + 1}`)).status).toBe(201);
+    }
+    expect((await ops.get(`/api/a/conversations/${conv.id}`)).body.unreadCount).toBe(2);
+    expect(
+      (
+        await ops.post(`/api/a/conversations/${conv.id}/viewing`, { viewing: true })
+      ).status,
+    ).toBe(204);
+    expect(
+      (await ops.post(`/api/a/conversations/${conv.id}/read`, { seq: '5' })).status,
+    ).toBe(204);
+    expect((await ops.get(`/api/a/conversations/${conv.id}`)).body.unreadCount).toBe(0);
+
     const adminMsgs = await adminSend(ops, conv.id, '运营者主动联系');
     expect(adminMsgs.status).toBe(201);
 
