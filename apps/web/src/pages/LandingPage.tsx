@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { BrowserHint } from '../components/BrowserHint.js';
+import { InstallPrompt } from '../components/InstallPrompt.js';
 import { useAuth } from '../providers/AuthProvider.js';
 
 export function LandingPage() {
@@ -9,6 +10,7 @@ export function LandingPage() {
     return (
       <>
         <BrowserHint />
+        <InstallPrompt />
         <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-6 py-12">
           <h1 className="text-3xl font-semibold text-slate-900">PrivateChat</h1>
           <p className="text-base text-slate-600">你当前已登录为 {profile.nickname}。</p>
@@ -26,6 +28,7 @@ export function LandingPage() {
   return (
     <>
       <BrowserHint />
+      <InstallPrompt />
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-6 py-12">
         <h1 className="text-3xl font-semibold text-slate-900">PrivateChat</h1>
         <p className="text-base leading-relaxed text-slate-600">一对一私密咨询服务。</p>

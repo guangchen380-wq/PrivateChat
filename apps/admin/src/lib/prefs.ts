@@ -5,6 +5,7 @@ export interface AdminPrefs {
   soundPromptSeen: boolean;
   notifyEnabled: boolean;
   notifyPromptSeen: boolean;
+  installDismissed: boolean;
 }
 
 const defaults: AdminPrefs = {
@@ -12,6 +13,7 @@ const defaults: AdminPrefs = {
   soundPromptSeen: false,
   notifyEnabled: false,
   notifyPromptSeen: false,
+  installDismissed: false,
 };
 
 export function loadPrefs(): AdminPrefs {

@@ -8,7 +8,9 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { Socket } from 'socket.io-client';
+import { BrowserHint } from '../components/BrowserHint.js';
 import { ChatComposer } from '../components/ChatComposer.js';
+import { InstallPrompt } from '../components/InstallPrompt.js';
 import { CustomerDetailPanel } from '../components/CustomerDetailPanel.js';
 import { MessageList } from '../components/MessageList.js';
 import { NotifyPrompt } from '../components/NotifyPrompt.js';
@@ -321,6 +323,8 @@ export function InboxPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <BrowserHint />
+      <InstallPrompt />
       <SoundPrompt onEnable={() => chat.toggleSound(true)} />
       <NotifyPrompt />
       <div className="grid h-dvh min-h-0 grid-cols-1 lg:grid-cols-[minmax(240px,320px)_1fr_minmax(280px,360px)]">
