@@ -143,7 +143,6 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
       onSessionRevoked: () => onAuthLost?.(),
       onMessageNew: (msg) => {
         ingest([msg]);
-        const prefs = loadPrefs();
         if (msg.senderType === 'admin') alertIncomingAdmin(msg);
         void (async () => {
           const conv = await apiGet<CustomerConversationResponse>('/api/c/conversation');
