@@ -1,30 +1,22 @@
-import { Link } from 'react-router';
+import { useEffect } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { BrowserHint } from '../components/BrowserHint.js';
 import { InstallPrompt } from '../components/InstallPrompt.js';
 import { useAuth } from '../providers/AuthProvider.js';
 
 export function LandingPage() {
   const { profile, loading } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && profile) navigate('/chat', { replace: true });
+  }, [loading, profile, navigate]);
 
   if (!loading && profile) {
     return (
-      <>
-        <BrowserHint />
-        <InstallPrompt />
-        <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-6 py-12">
-          <h1 className="text-3xl font-semibold text-slate-900">PrivateChat</h1>
-          <p className="text-base text-slate-600">你当前已登录为 {profile.nickname}。</p>
-          <Link
-            to="/chat"
-            className="inline-flex min-h-11 w-fit items-center rounded-lg bg-emerald-600 px-5 text-base font-medium text-white hover:bg-emerald-700"
-          >
-            打开聊天
-          </Link>
-          <Link to="/install-help" className="text-sm text-emerald-700 underline">
-            手机安装说明
-          </Link>
-        </main>
-      </>
+      <main className="mx-auto flex min-h-dvh max-w-xl items-center justify-center px-6 text-sm text-slate-500">
+        正在进入聊天…
+      </main>
     );
   }
 

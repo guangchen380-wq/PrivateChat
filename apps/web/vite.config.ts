@@ -9,16 +9,27 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png'],
       manifest: {
+        id: '/',
         name: 'PrivateChat',
         short_name: 'PrivateChat',
         description: '一对一私密咨询',
         theme_color: '#059669',
         background_color: '#ffffff',
         display: 'standalone',
+        display_override: ['standalone', 'browser'],
         lang: 'zh-CN',
-        start_url: '/',
+        scope: '/',
+        start_url: '/chat',
+        shortcuts: [
+          {
+            name: '打开聊天',
+            short_name: '聊天',
+            url: '/chat',
+            icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -28,7 +39,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,svg,png,woff2,webmanifest}'],
         runtimeCaching: [],
       },
     }),

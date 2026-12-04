@@ -87,9 +87,22 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
     }
   }, [applyConversation]);
 
+  const notifyIncomingAdmin = useCallback((msg: ChatMessage, known: Set<string>) => {
+    if (known.has(msg.seq) || msg.senderType !== 'admin') return;
+    const prefs = loadPrefs();
+    if (prefs.soundEnabled && document.visibilityState === 'visible') playMessagePing();
+    notifyIncomingChatMessage(msg, {
+      title: 'PrivateChat',
+      notifyEnabled: prefs.notifyEnabled,
+      incomingFrom: 'admin',
+    });
+  }, []);
+
   const syncAfter = useCallback(
     async (afterSeq: string) => {
+      const known = new Set(messagesRef.current.map((m) => m.seq));
       const data = await apiGet<MessageSyncResponse>(`/api/c/sync?afterSeq=${afterSeq}`);
+      for (const msg of data.items) notifyIncomingAdmin(msg, known);
       ingest(data.items);
       setConversation((prev) =>
         prev
@@ -102,11 +115,12 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
           : null,
       );
     },
-    [ingest],
+    [ingest, notifyIncomingAdmin],
   );
 
   useEffect(() => {
     if (!enabled) return;
+    if (loadPrefs().soundEnabled) unlockAudio();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 进入聊天页时拉取会话与历史
     void loadInitial();
   }, [enabled, loadInitial]);

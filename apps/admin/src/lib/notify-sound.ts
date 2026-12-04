@@ -7,6 +7,7 @@ export function unlockAudio(): void {
 }
 
 export function playMessagePing(): void {
+  unlockAudio();
   if (!ctx) return;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();

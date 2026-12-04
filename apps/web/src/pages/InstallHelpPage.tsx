@@ -78,6 +78,23 @@ export function InstallHelpPage() {
           ))}
         </ul>
 
+        <section className="mt-6 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">
+          <p className="font-medium text-slate-900">Chrome「安装」和「创建快捷方式」区别</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>
+              <strong>安装</strong>：独立应用窗口（一般无地址栏），较易保持登录；若点了只显示「安装中」却没有图标，请删掉旧快捷方式后到
+              <Link to="/download" className="mx-1 text-emerald-700 underline">
+                下载页
+              </Link>
+              用 APK，或更新本站后重试。
+            </li>
+            <li>
+              <strong>创建快捷方式</strong>：仍在 Chrome 里打开，关掉浏览器就收不到新消息；请进入
+              <strong> 打开聊天 </strong>页面再聊，提示音需在聊天页且已点「开启提示音」。
+            </li>
+          </ul>
+        </section>
+
         <section className="mt-8 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
           <p className="font-medium text-slate-900">没有 Chrome 时推荐</p>
           <p className="mt-1">
