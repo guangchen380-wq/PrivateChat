@@ -6,6 +6,7 @@ import type {
   MessageHistoryResponse,
   MessageSyncResponse,
 } from '@privatechat/shared';
+import { CHAT_HTTP_SYNC_INTERVAL_MS } from '@privatechat/shared';
 import type { Socket } from 'socket.io-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiGet, apiPost, apiUpload } from '../api.js';
@@ -80,11 +81,26 @@ export function useAdminChat(
     }
   }, []);
 
+  const notifyCustomerMessages = useCallback((known: Set<string>, items: ChatMessage[]) => {
+    const prefs = loadPrefs();
+    for (const msg of items) {
+      if (known.has(msg.seq) || msg.senderType !== 'customer') continue;
+      if (prefs.soundEnabled && document.visibilityState === 'visible') playMessagePing();
+      notifyIncomingChatMessage(msg, {
+        title: '运营后台',
+        notifyEnabled: prefs.notifyEnabled,
+        incomingFrom: 'customer',
+      });
+    }
+  }, []);
+
   const syncAfter = useCallback(
     async (convId: string, afterSeq: string) => {
+      const known = new Set(messagesRef.current.map((m) => m.seq));
       const data = await apiGet<MessageSyncResponse>(
         `/api/a/conversations/${convId}/sync?afterSeq=${afterSeq}`,
       );
+      notifyCustomerMessages(known, data.items);
       ingest(data.items);
       setConversation((prev) =>
         prev
@@ -96,8 +112,23 @@ export function useAdminChat(
             }
           : prev,
       );
+      return data;
     },
-    [ingest],
+    [ingest, notifyCustomerMessages],
+  );
+
+  const pullLatest = useCallback(
+    async (convId: string) => {
+      const last = messagesRef.current.at(-1)?.seq ?? '0';
+      await syncAfter(convId, last).catch(() => undefined);
+      if (!socket?.connected || document.visibilityState !== 'visible') return;
+      const newest = messagesRef.current.at(-1);
+      if (!newest) return;
+      emitDelivered(socket, convId, newest.seq);
+      emitViewing(socket, convId, true);
+      emitRead(socket, convId, newest.seq);
+    },
+    [socket, syncAfter],
   );
 
   useEffect(() => {
@@ -172,8 +203,7 @@ export function useAdminChat(
     socket.on('message:new', onNew);
 
     const onConnect = () => {
-      const last = messagesRef.current.at(-1)?.seq ?? '0';
-      void syncAfter(conversationId, last);
+      void pullLatest(conversationId);
     };
     if (socket.connected) onConnect();
     socket.on('connect', onConnect);
@@ -184,7 +214,7 @@ export function useAdminChat(
       socket.off('message:new', onNew);
       socket.off('connect', onConnect);
     };
-  }, [socket, conversationId, enabled, ingest, syncAfter]);
+  }, [socket, conversationId, enabled, ingest, pullLatest]);
 
   useEffect(() => {
     if (!socket || !conversationId || !enabled || socketStatus !== 'connected') return;
@@ -202,6 +232,29 @@ export function useAdminChat(
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [socket, conversationId, enabled, socketStatus]);
 
+  /**
+   * 定时 HTTP 同步（含 Socket 显示已连接但推送失败的情况），保证无需刷新即可看到新消息。
+   */
+  useEffect(() => {
+    if (!enabled || !conversationId) return;
+    const tick = () => {
+      if (document.visibilityState !== 'visible') return;
+      void pullLatest(conversationId);
+    };
+    const id = setInterval(tick, CHAT_HTTP_SYNC_INTERVAL_MS);
+    tick();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void pullLatest(conversationId);
+    };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [enabled, conversationId, pullLatest]);
+
   const sendText = useCallback(
     async (text: string) => {
       if (!conversationId || sending) return;
@@ -209,16 +262,21 @@ export function useAdminChat(
       if (!trimmed) return;
       setSending(true);
       try {
-        await apiPost<ChatMessage>(`/api/a/conversations/${conversationId}/messages`, {
+        const msg = await apiPost<ChatMessage>(`/api/a/conversations/${conversationId}/messages`, {
           clientMessageId: crypto.randomUUID(),
           kind: 'text',
           text: trimmed,
         });
+        ingest([msg]);
+        const conv = await apiGet<AdminConversationResponse>(
+          `/api/a/conversations/${conversationId}`,
+        );
+        setConversation(conv);
       } finally {
         setSending(false);
       }
     },
-    [conversationId, sending],
+    [conversationId, sending, ingest],
   );
 
   const sendImage = useCallback(
@@ -230,16 +288,21 @@ export function useAdminChat(
           `/api/a/conversations/${conversationId}/attachments`,
           file,
         );
-        await apiPost<ChatMessage>(`/api/a/conversations/${conversationId}/messages`, {
+        const msg = await apiPost<ChatMessage>(`/api/a/conversations/${conversationId}/messages`, {
           clientMessageId: crypto.randomUUID(),
           kind: 'image',
           attachmentId,
         });
+        ingest([msg]);
+        const conv = await apiGet<AdminConversationResponse>(
+          `/api/a/conversations/${conversationId}`,
+        );
+        setConversation(conv);
       } finally {
         setSending(false);
       }
     },
-    [conversationId, sending],
+    [conversationId, sending, ingest],
   );
 
   const loadOlder = useCallback(async () => {

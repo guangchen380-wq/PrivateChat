@@ -15,7 +15,8 @@ export function connectAdminSocket(handlers: {
 }): Socket {
   const socket = io('/admin', {
     path: '/socket.io',
-    transports: ['polling', 'websocket'],
+    // 运营端多在大陆使用：仅 HTTP 长轮询，避免 WebSocket 假连或中途断流
+    transports: ['polling'],
     withCredentials: true,
     reconnection: true,
   });
@@ -23,6 +24,7 @@ export function connectAdminSocket(handlers: {
   handlers.onStatus('connecting');
   socket.on('connect', () => handlers.onStatus('connected'));
   socket.on('disconnect', () => handlers.onStatus('disconnected'));
+  socket.on('connect_error', () => handlers.onStatus('disconnected'));
   socket.on('connection:ready', () => handlers.onStatus('connected'));
   socket.on('message:new', (msg: ChatMessage) => handlers.onMessageNew(msg));
   socket.on('session:revoked', () => handlers.onSessionRevoked?.());

@@ -1,4 +1,5 @@
 export * from './attachments.js';
+export * from './chat-polling.js';
 export * from './datetime.js';
 export * from './admin-customers.js';
 export * from './auth.js';

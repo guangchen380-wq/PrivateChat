@@ -6,6 +6,7 @@ import type {
   MessageHistoryResponse,
   MessageSyncResponse,
 } from '@privatechat/shared';
+import { CHAT_HTTP_SYNC_INTERVAL_MS } from '@privatechat/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiGet, apiPost, apiUpload } from '../api.js';
 import { loadPrefs, savePrefs } from '../prefs.js';
@@ -213,17 +214,27 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
     document.title = unreadCount > 0 ? `(${unreadCount}) PrivateChat` : 'PrivateChat';
   }, [unreadCount]);
 
-  /** Socket 不可用时定期 HTTP 同步，避免客户侧一直收不到后台回复。 */
+  /** 定时 HTTP 同步，Socket 不可用或假连接时仍能在一轮间隔内看到新消息。 */
   useEffect(() => {
-    if (!enabled || socketStatus === 'connected') return;
+    if (!enabled) return;
     const tick = () => {
+      if (document.visibilityState !== 'visible') return;
       const last = messagesRef.current.at(-1)?.seq ?? '0';
       void syncAfter(last).catch(() => undefined);
     };
-    const id = setInterval(tick, 12_000);
+    const id = setInterval(tick, CHAT_HTTP_SYNC_INTERVAL_MS);
     tick();
-    return () => clearInterval(id);
-  }, [enabled, socketStatus, syncAfter]);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(id);
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [enabled, syncAfter]);
 
   const sendText = useCallback(
     async (text: string) => {

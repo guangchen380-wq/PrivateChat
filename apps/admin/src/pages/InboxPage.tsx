@@ -1,6 +1,7 @@
 import {
   type AdminCustomerListResponse,
   type AdminCustomerSummary,
+  CHAT_HTTP_SYNC_INTERVAL_MS,
   CUSTOMER_SORTS,
   type CustomerSort,
 } from '@privatechat/shared';
@@ -18,6 +19,12 @@ import { useAdminChat } from '../lib/chat/useAdminChat.js';
 import { useAdminAuth } from '../providers/AdminAuthProvider.js';
 
 type MobileView = 'list' | 'chat' | 'detail';
+
+function socketStatusLabel(status: SocketStatus): string {
+  if (status === 'connected') return '已连接';
+  if (status === 'connecting') return '连接中…（可先发送消息）';
+  return '未连接（可先发送消息）';
+}
 
 function buildQuery(params: {
   q: string;
@@ -106,6 +113,29 @@ export function InboxPage() {
       setSocket(null);
     };
   }, [auth, loadList]);
+
+  /** 收件箱列表与未读数定时补齐（不依赖 Socket）。 */
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      void loadList(false);
+      void apiGet<{ totalUnread: number }>('/api/a/unread-summary').then((s) =>
+        setTotalUnread(s.totalUnread),
+      );
+    };
+    const id = window.setInterval(refresh, CHAT_HTTP_SYNC_INTERVAL_MS);
+    refresh();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    window.addEventListener('focus', onVisible);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener('focus', onVisible);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [loadList]);
 
   const [convId, setConvId] = useState<string | null>(null);
 
@@ -201,8 +231,9 @@ export function InboxPage() {
             {motionBack()}
             <div>
               <p className="font-medium">{selected.nickname}</p>
-              <p className="text-xs text-slate-500">
-                {socketStatus === 'connected' ? '已连接' : '连接中…'}
+              <p className="text-xs text-slate-500">{socketStatusLabel(socketStatus)}</p>
+              <p className="text-xs text-amber-700">
+                对话与列表约每 {CHAT_HTTP_SYNC_INTERVAL_MS / 1000} 秒自动同步，无需刷新页面。
               </p>
             </div>
             <button
@@ -232,7 +263,7 @@ export function InboxPage() {
             </p>
           ) : null}
           <ChatComposer
-            disabled={socketStatus !== 'connected' || !chat.canSend}
+            disabled={chat.loading || !chat.canSend}
             sending={chat.sending}
             onSendText={(t) => void chat.sendText(t)}
             onSendImage={(f) => void chat.sendImage(f)}

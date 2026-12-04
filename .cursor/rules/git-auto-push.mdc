@@ -1,0 +1,18 @@
+---
+description: 每次完成功能性代码修改后自动提交并推送到 GitHub，并打版本标签
+alwaysApply: true
+---
+
+# Git 提交与标签（项目负责人要求）
+
+完成**功能性代码修改**（修 bug、新特性、部署相关脚本/配置）后，在同一会话内**必须**：
+
+1. `git status` / `git diff` 确认变更范围；**不要**提交 `.env*`、密钥、本机 workspace 文件。
+2. 用简洁中文或英文 commit message 描述「为什么」。
+3. `git push origin main`（或当前工作分支）。
+4. 打**递增的补丁标签**：在最新 `v*` 上 patch +1（如 `v1.1.0` → `v1.1.1`）；若无标签则用 `v1.1.1`。附注说明：`git tag -a vX.Y.Z -m "..."` 后 `git push origin vX.Y.Z`。
+5. 若 push 失败，告诉用户原因；**不要**改 git config。
+
+仅问答、仅读代码、用户明确说「不要提交」时，可跳过。
+
+每次推送后提醒负责人：在 VPS 上 `git pull && pnpm prod:static`（API 有变更时 `--build api`）并 **Ctrl+F5** 强刷浏览器。

@@ -23,7 +23,7 @@ import { AdminSessionService } from '../admin-auth/admin-session.service.js';
 import { ConversationService } from './conversation.service.js';
 import { MessageService } from './message.service.js';
 import { ADMIN_ROOM, RealtimeHub } from './realtime.hub.js';
-import { cookieToken, handshakeMeta, handshakeOriginOk } from './socket-handshake.js';
+import { cookieToken, expectedOrigin, handshakeMeta, handshakeOriginOk } from './socket-handshake.js';
 import { parseSeq } from './seq.js';
 
 @WebSocketGateway({ namespace: '/admin' })
@@ -47,16 +47,21 @@ export class AdminGateway implements OnGatewayInit, OnGatewayConnection, OnGatew
 
   async handleConnection(client: Socket): Promise<void> {
     if (!handshakeOriginOk(this.config, 'admin', client.request)) {
+      this.logger.warn(
+        `运营 Socket 拒绝：Origin=${client.handshake.headers.origin ?? '(无)'}，期望 ${expectedOrigin(this.config, 'admin')}`,
+      );
       client.disconnect(true);
       return;
     }
     const token = cookieToken('admin', client.request);
     if (!token) {
+      this.logger.warn('运营 Socket 拒绝：未携带登录 Cookie');
       client.disconnect(true);
       return;
     }
     const auth = await this.sessions.authenticate(token, 'full', handshakeMeta(client.request));
     if (!auth) {
+      this.logger.warn('运营 Socket 拒绝：会话无效或未通过两步验证');
       client.disconnect(true);
       return;
     }

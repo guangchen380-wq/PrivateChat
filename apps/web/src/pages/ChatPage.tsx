@@ -5,6 +5,7 @@ import { NotifyPrompt } from '../components/NotifyPrompt.js';
 import { SoundPrompt } from '../components/SoundPrompt.js';
 import { ChatComposer } from '../components/ChatComposer.js';
 import { MessageList } from '../components/MessageList.js';
+import { CHAT_HTTP_SYNC_INTERVAL_MS } from '@privatechat/shared';
 import { useCustomerChat } from '../lib/chat/useCustomerChat.js';
 import { useAuth } from '../providers/AuthProvider.js';
 
@@ -31,9 +32,9 @@ export function ChatPage() {
             {chat.conversation?.displayName ?? '服务号'}
           </h1>
           <p className="text-xs text-slate-500">{statusLabel(chat.socketStatus)}</p>
-          {chat.socketStatus !== 'connected' ? (
-            <p className="text-xs text-amber-700">实时通道未就绪时，收发走普通网络，约每 12 秒同步一次。</p>
-          ) : null}
+          <p className="text-xs text-amber-700">
+            约每 {CHAT_HTTP_SYNC_INTERVAL_MS / 1000} 秒自动同步新消息，无需刷新页面。
+          </p>
         </div>
         <Link to="/settings" className="text-sm text-emerald-700">
           设置
