@@ -10,6 +10,7 @@ import { CHAT_HTTP_SYNC_INTERVAL_MS } from '@privatechat/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiGet, apiPost, apiUpload } from '../api.js';
 import { loadPrefs, savePrefs } from '../prefs.js';
+import { syncUnreadAppBadge } from '../app-badge.js';
 import { notifyIncomingChatMessage } from '../browser-notify.js';
 import { playMessagePing, unlockAudio } from '../notify-sound.js';
 import {
@@ -87,16 +88,26 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
     }
   }, [applyConversation]);
 
-  const notifyIncomingAdmin = useCallback((msg: ChatMessage, known: Set<string>) => {
-    if (known.has(msg.seq) || msg.senderType !== 'admin') return;
+  const alertIncomingAdmin = useCallback((msg: ChatMessage) => {
+    if (msg.senderType !== 'admin') return;
     const prefs = loadPrefs();
-    if (prefs.soundEnabled && document.visibilityState === 'visible') playMessagePing();
+    const visible = document.visibilityState === 'visible';
+    if (visible && prefs.soundEnabled) playMessagePing();
     notifyIncomingChatMessage(msg, {
       title: 'PrivateChat',
       notifyEnabled: prefs.notifyEnabled,
+      soundEnabled: prefs.soundEnabled,
       incomingFrom: 'admin',
     });
   }, []);
+
+  const notifyIncomingAdmin = useCallback(
+    (msg: ChatMessage, known: Set<string>) => {
+      if (known.has(msg.seq)) return;
+      alertIncomingAdmin(msg);
+    },
+    [alertIncomingAdmin],
+  );
 
   const syncAfter = useCallback(
     async (afterSeq: string) => {
@@ -133,14 +144,7 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
       onMessageNew: (msg) => {
         ingest([msg]);
         const prefs = loadPrefs();
-        if (msg.senderType === 'admin') {
-          if (prefs.soundEnabled && document.visibilityState === 'visible') playMessagePing();
-          notifyIncomingChatMessage(msg, {
-            title: 'PrivateChat',
-            notifyEnabled: prefs.notifyEnabled,
-            incomingFrom: 'admin',
-          });
-        }
+        if (msg.senderType === 'admin') alertIncomingAdmin(msg);
         void (async () => {
           const conv = await apiGet<CustomerConversationResponse>('/api/c/conversation');
           applyConversation(conv);
@@ -205,7 +209,7 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [enabled, ingest, applyConversation, onAuthLost, syncAfter]);
+  }, [enabled, ingest, applyConversation, onAuthLost, syncAfter, alertIncomingAdmin]);
 
   useEffect(() => {
     const socket = socketRef.current;
@@ -226,27 +230,25 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
 
   useEffect(() => {
     document.title = unreadCount > 0 ? `(${unreadCount}) PrivateChat` : 'PrivateChat';
+    syncUnreadAppBadge(unreadCount);
   }, [unreadCount]);
 
   /** 定时 HTTP 同步，Socket 不可用或假连接时仍能在一轮间隔内看到新消息。 */
   useEffect(() => {
     if (!enabled) return;
     const tick = () => {
-      if (document.visibilityState !== 'visible') return;
       const last = messagesRef.current.at(-1)?.seq ?? '0';
       void syncAfter(last).catch(() => undefined);
     };
     const id = setInterval(tick, CHAT_HTTP_SYNC_INTERVAL_MS);
     tick();
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') tick();
-    };
-    window.addEventListener('focus', onVisible);
-    document.addEventListener('visibilitychange', onVisible);
+    const onWake = () => tick();
+    window.addEventListener('focus', onWake);
+    document.addEventListener('visibilitychange', onWake);
     return () => {
       clearInterval(id);
-      window.removeEventListener('focus', onVisible);
-      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onWake);
+      document.removeEventListener('visibilitychange', onWake);
     };
   }, [enabled, syncAfter]);
 

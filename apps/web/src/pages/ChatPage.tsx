@@ -33,7 +33,7 @@ export function ChatPage() {
           </h1>
           <p className="text-xs text-slate-500">{statusLabel(chat.socketStatus)}</p>
           <p className="text-xs text-amber-700">
-            约每 {CHAT_HTTP_SYNC_INTERVAL_MS / 1000} 秒自动同步新消息，无需刷新页面。
+            约每 {CHAT_HTTP_SYNC_INTERVAL_MS / 1000} 秒自动同步（含后台）；退出到桌面请在设置里开启系统通知。
           </p>
         </div>
         <Link to="/settings" className="text-sm text-emerald-700">

@@ -94,8 +94,12 @@ export function SettingsPage() {
         </label>
       </section>
       <section className="flex flex-col gap-2 rounded-lg border border-slate-200 p-3">
-        <h2 className="text-sm font-medium text-slate-800">系统通知</h2>
+        <h2 className="text-sm font-medium text-slate-800">系统通知与后台提醒</h2>
         <p className="text-sm text-slate-600">{notificationStatusLabel(notifyPerm)}</p>
+        <p className="text-xs leading-relaxed text-slate-500">
+          从桌面图标或 APK 退出后，要靠<strong>系统通知</strong>才能响铃；请允许通知并勾选下方选项。支持的安卓机还会在图标上显示未读数字角标（需 Chrome /
+          系统版本支持）。若从多任务里划掉应用，需再次打开后才能收消息（完整锁屏推送属于后续版本）。
+        </p>
         {isNotificationSupported() ? (
           <>
             <label className="flex items-center gap-2 text-sm">
@@ -109,7 +113,7 @@ export function SettingsPage() {
                   setNotify(on);
                 }}
               />
-              页面在后台时使用系统通知
+              应用在后台时使用系统通知（含提示音已开时的响铃）
             </label>
             {notifyPerm !== 'granted' ? (
               <Button

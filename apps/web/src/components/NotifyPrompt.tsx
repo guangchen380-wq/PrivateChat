@@ -23,7 +23,7 @@ export function NotifyPrompt() {
   return (
     <aside className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3">
       <p className="text-sm text-slate-700">
-        页面在后台时，可用系统通知提醒你收到服务号新消息（需你确认权限）。
+        切到后台或桌面图标打开后，需<strong>系统通知</strong>才能响铃/提醒（请先点右侧开启；仅开「提示音」在前台有效）。
       </p>
       <div className="flex gap-2">
         <button
