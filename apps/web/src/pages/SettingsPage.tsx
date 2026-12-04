@@ -10,7 +10,19 @@ import {
   requestNotificationPermission,
 } from '../lib/browser-notify.js';
 import { loadPrefs, savePrefs } from '../lib/prefs.js';
+import { SettingsAppInstall } from '../components/SettingsAppInstall.js';
 import { useAuth } from '../providers/AuthProvider.js';
+
+function formatSessionActive(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('zh-CN', {
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
 
 export function SettingsPage() {
   const auth = useAuth();
@@ -51,11 +63,7 @@ export function SettingsPage() {
           返回聊天
         </Link>
       </header>
-      <p className="text-sm text-slate-600">
-        <Link to="/install-help" className="text-emerald-700 underline">
-          如何把聊天安装到手机桌面（无需 Chrome）
-        </Link>
-      </p>
+      <SettingsAppInstall />
       <section className="flex flex-col gap-2">
         <p className="text-xs text-slate-500">登录编号</p>
         <p className="font-mono text-base">{auth.profile?.loginCode}</p>
@@ -130,12 +138,20 @@ export function SettingsPage() {
       </section>
       <section className="flex flex-col gap-2">
         <h2 className="text-sm font-medium text-slate-800">登录设备</h2>
+        <p className="text-xs leading-relaxed text-slate-500">
+          每次<strong>成功登录</strong>都会新增一条记录（换浏览器、清数据后重登、桌面快捷方式与浏览器各登一次等，都可能多出几条）。显示的是设备类型与浏览器大类，不是手机型号。不需要的会话可点「退出」下线。
+        </p>
         <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
           {sessions.map((s) => (
-            <li key={s.id} className="flex items-center justify-between px-3 py-2 text-sm">
-              <span>
-                {s.deviceType}
-                {s.current ? '（本机）' : ''}
+            <li key={s.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
+              <span className="min-w-0">
+                <span className="block">
+                  {s.deviceType}
+                  {s.current ? '（本机）' : ''}
+                </span>
+                <span className="text-xs text-slate-500">
+                  最近活跃 {formatSessionActive(s.lastActiveAt)}
+                </span>
               </span>
               {!s.current ? (
                 <button
