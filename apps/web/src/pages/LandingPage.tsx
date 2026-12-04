@@ -35,9 +35,14 @@ export function LandingPage() {
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-6 py-12">
         <h1 className="text-3xl font-semibold text-slate-900">PrivateChat</h1>
         <p className="text-base leading-relaxed text-slate-600">一对一私密咨询服务。</p>
-        <Link to="/install-help" className="text-sm text-emerald-700 underline">
-          手机如何安装到桌面？（无需 Chrome）
-        </Link>
+        <div className="flex flex-col gap-1 text-sm">
+          <Link to="/download" className="text-emerald-700 underline">
+            安卓下载安装包（OPPO 等无法添加桌面时）
+          </Link>
+          <Link to="/install-help" className="text-emerald-700 underline">
+            浏览器添加到桌面说明
+          </Link>
+        </div>
         <div className="flex flex-wrap gap-3">
           <Link
             to="/register"

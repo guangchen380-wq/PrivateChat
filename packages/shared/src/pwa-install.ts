@@ -83,7 +83,8 @@ const GUIDES: Record<AndroidBrowserKind, Omit<AndroidInstallGuide, 'kind'>> = {
       '选「添加到桌面」或「添加至主屏幕」。',
       '从桌面图标打开。',
     ],
-    fallback: '可在软件商店安装 Firefox，用 Firefox 打开本站再添加。',
+    fallback:
+      '可在软件商店安装 Firefox 再添加；若仍不行，请用本站「下载安卓客户端」安装 APK（无需商店审核）。',
   },
   vivo: {
     browserLabel: 'vivo 浏览器',
@@ -111,7 +112,7 @@ const GUIDES: Record<AndroidBrowserKind, Omit<AndroidInstallGuide, 'kind'>> = {
       '添加后从桌面打开；若打开仍带复杂浏览器顶栏，说明只是快捷方式，建议再装 Firefox。',
     ],
     fallback:
-      '夸克常无完整「安装应用」。可到应用商店免费安装 Firefox，用 Firefox 打开本站 → 菜单 →「安装」或「添加到主屏幕」。',
+      '夸克常无法添加桌面。请打开本站「下载安卓客户端」安装官方 APK，或使用 Firefox 尝试添加到主屏幕。',
   },
   uc: {
     browserLabel: 'UC 浏览器',

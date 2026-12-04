@@ -9,6 +9,9 @@ coverage/
 !.env.example
 !.env.production.example
 infra/static/
+
+# 安卓安装包由运维上传到 public 后 prod:static 分发，勿提交 Git
+apps/web/public/downloads/*.apk
 infra/backups/
 
 # Prisma 生成的客户端

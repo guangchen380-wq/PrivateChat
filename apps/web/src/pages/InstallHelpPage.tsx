@@ -21,6 +21,21 @@ export function InstallHelpPage() {
           <strong> 不装 Chrome 也可以</strong>，用自带浏览器或 Firefox 按下面步骤操作。
         </p>
 
+        {isAndroidUserAgent() ? (
+          <section className="mt-4 rounded-lg border-2 border-slate-800 bg-slate-900 p-4 text-sm text-white">
+            <p className="font-medium">OPPO / 夸克 / 自带浏览器无法添加桌面？</p>
+            <p className="mt-2 text-slate-200">
+              可安装官方安卓安装包（不经商店审核，从本站下载），桌面会出现应用图标。
+            </p>
+            <Link
+              to="/download"
+              className="mt-3 inline-flex min-h-10 items-center rounded-lg bg-emerald-500 px-4 font-medium text-white"
+            >
+              前往下载安卓客户端
+            </Link>
+          </section>
+        ) : null}
+
         {isIosUserAgent() ? (
           <section className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
             <p className="font-medium">iPhone / iPad</p>
