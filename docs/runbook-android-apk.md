@@ -6,7 +6,17 @@
 
 ## 1. 生成 APK（负责人或开发在电脑上操作，做一次即可）
 
-### 方式 A：PWABuilder（推荐，无需 Android Studio）
+### 方式 A：仓库脚本（推荐，需 Node 与 GitHub 已 push）
+
+```bash
+pnpm prod:static          # 读取本地 manifest 版本号
+pnpm generate:apk         # 调用 PWABuilder CloudAPK，输出到 apps/web/public/downloads/
+DEPLOY_SSH=root@你的VPS pnpm deploy:apk   # 上传并在服务器 prod:static
+```
+
+线上 `manifest` / 图标暂时 404 时，脚本会用 GitHub Raw 上的 `pwabuilder-manifest.webmanifest` 打包（壳内仍打开 `https://chat.hongyuanchat.com`）。
+
+### 方式 B：PWABuilder 网站（无需 Android Studio）
 
 1. 确保生产站已部署最新前端，且可访问：
    - `https://chat.hongyuanchat.com/`
@@ -20,7 +30,7 @@
 
 **签名**：PWABuilder 会生成或让你提供 keystore。**务必备份 keystore**；以后更新 APK 必须用同一密钥签名，否则用户无法覆盖安装。
 
-### 方式 B：Bubblewrap CLI（需 JDK + Android SDK）
+### 方式 C：Bubblewrap CLI（需 JDK + Android SDK）
 
 见 Google 文档 [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap)。Manifest URL 填：
 `https://chat.hongyuanchat.com/manifest.webmanifest`。
