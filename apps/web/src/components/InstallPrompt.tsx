@@ -1,50 +1,12 @@
+import { isAndroidUserAgent, isIosUserAgent, isStandaloneDisplay } from '@privatechat/shared';
 import { useEffect, useState } from 'react';
 import { Button } from '@privatechat/ui';
 import { loadPrefs, savePrefs } from '../lib/prefs.js';
+import { AndroidInstallGuideAside } from './AndroidInstallGuide.js';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
-
-function isIos(): boolean {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent);
-}
-
-function isAndroid(): boolean {
-  return /Android/i.test(navigator.userAgent);
-}
-
-function AndroidManualInstallAside() {
-  return (
-    <aside className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-      <p className="font-medium">安装到主屏幕（像 App 一样打开）</p>
-      <ol className="mt-2 list-decimal space-y-1.5 pl-5">
-        <li>
-          请用 <strong>Google Chrome</strong> 打开本站（夸克、自带浏览器菜单里往往只有「加入书签」，不等于安装）。
-        </li>
-        <li>
-          登录后点 Chrome 右上角 <strong>⋮</strong> →「<strong>安装应用</strong>」或「
-          <strong>添加到主屏幕</strong>」。
-        </li>
-        <li>添加后从桌面图标打开；若仍有长地址栏，说明当前只是书签快捷方式，请换 Chrome 重试。</li>
-      </ol>
-      <button
-        type="button"
-        className="mt-2 text-amber-800 underline"
-        onClick={() => savePrefs({ installDismissed: true })}
-      >
-        知道了
-      </button>
-    </aside>
-  );
-}
-
-function isStandalone(): boolean {
-  return (
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
 }
 
 export function InstallPrompt() {
@@ -60,26 +22,27 @@ export function InstallPrompt() {
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
-  if (isStandalone() || prefs.installDismissed) return null;
+  if (isStandaloneDisplay() || prefs.installDismissed) return null;
 
-  if (isIos()) {
+  if (isIosUserAgent()) {
     return (
-      <aside className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <p className="font-medium">添加到主屏幕</p>
-        <p className="mt-1">在 Safari 中点分享 →「添加到主屏幕」，即可像 App 一样打开。</p>
-        <button
-          type="button"
-          className="mt-2 text-amber-800 underline"
-          onClick={() => savePrefs({ installDismissed: true })}
-        >
-          知道了
-        </button>
-      </aside>
+      <AndroidInstallGuideAside
+        productName="到主屏幕"
+        onDismiss={() => savePrefs({ installDismissed: true })}
+        compact
+      />
     );
   }
 
   if (!deferred) {
-    if (isAndroid()) return <AndroidManualInstallAside />;
+    if (isAndroidUserAgent()) {
+      return (
+        <AndroidInstallGuideAside
+          productName="到主屏幕"
+          onDismiss={() => savePrefs({ installDismissed: true })}
+        />
+      );
+    }
     return null;
   }
 

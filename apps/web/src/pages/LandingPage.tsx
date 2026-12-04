@@ -20,6 +20,9 @@ export function LandingPage() {
           >
             打开聊天
           </Link>
+          <Link to="/install-help" className="text-sm text-emerald-700 underline">
+            手机安装说明
+          </Link>
         </main>
       </>
     );
@@ -32,6 +35,9 @@ export function LandingPage() {
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-6 py-12">
         <h1 className="text-3xl font-semibold text-slate-900">PrivateChat</h1>
         <p className="text-base leading-relaxed text-slate-600">一对一私密咨询服务。</p>
+        <Link to="/install-help" className="text-sm text-emerald-700 underline">
+          手机如何安装到桌面？（无需 Chrome）
+        </Link>
         <div className="flex flex-wrap gap-3">
           <Link
             to="/register"

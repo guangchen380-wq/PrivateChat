@@ -51,6 +51,11 @@ export function SettingsPage() {
           返回聊天
         </Link>
       </header>
+      <p className="text-sm text-slate-600">
+        <Link to="/install-help" className="text-emerald-700 underline">
+          如何把聊天安装到手机桌面（无需 Chrome）
+        </Link>
+      </p>
       <section className="flex flex-col gap-2">
         <p className="text-xs text-slate-500">登录编号</p>
         <p className="font-mono text-base">{auth.profile?.loginCode}</p>
