@@ -21,7 +21,8 @@ export default defineConfig({
         display_override: ['standalone', 'browser'],
         lang: 'zh-CN',
         scope: '/',
-        start_url: '/chat',
+        start_url: '/',
+        prefer_related_applications: false,
         shortcuts: [
           {
             name: '打开聊天',
@@ -39,7 +40,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,ico,svg,png,woff2,webmanifest}'],
+        navigateFallbackDenylist: [/^\/downloads\//],
+        globPatterns: ['**/*.{js,css,html,ico,svg,png,woff2,webmanifest,apk}'],
         runtimeCaching: [],
       },
     }),

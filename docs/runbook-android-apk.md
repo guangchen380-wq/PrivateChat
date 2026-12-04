@@ -43,6 +43,7 @@
 
 ## 4. 运维注意
 
+- 生产 Caddy 对 `/downloads/*` **单独走静态文件**，缺失 APK 时返回 **404**，不会把 `index.html` 当安装包（否则下载页会误报「已就绪」、用户装不上）。
 - APK **不要提交到 Git**（体积大）；用 `.gitignore` 排除 `apps/web/public/downloads/*.apk`，在服务器或 CI 上放置文件后执行 `prod:static`。
 - 更新网站后，一般 **不必** 重打 APK（壳内是网页）；仅当修改了 `start_url`、图标或需要改应用名时再重新打包。
 - iPhone **无法**用此方式 sideload 给普通客户（需苹果开发者与企业分发，成本高）；iOS 客户仍用 Safari「添加到主屏幕」。

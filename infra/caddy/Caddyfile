@@ -28,6 +28,11 @@
 	import csp
 	encode gzip zstd
 	import api_proxy
+	# 下载目录：缺失文件须返回 404，勿回退 index.html（否则 APK 检测与安装会失败）
+	handle /downloads/* {
+		root * /srv/customer
+		file_server
+	}
 	handle {
 		root * /srv/customer
 		try_files {path} /index.html
