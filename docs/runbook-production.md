@@ -31,6 +31,15 @@ docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.production
 
 CLI 会打印一次性初始密码；首次登录须绑定两步验证。
 
+**忘记运营密码**（在服务器项目目录执行，将 `ops` 换成你的管理员用户名）：
+
+```bash
+docker compose -f infra/docker-compose.prod.yml --env-file infra/.env.production \
+  exec api pnpm exec node dist/cli/admin-cli.js reset-password ops
+```
+
+终端会**只显示一次**新密码；旧会话全部下线。运营站：`https://<ADMIN_DOMAIN>/`
+
 ## 4. 备份与恢复（OPS-03 / OPS-04）
 
 **自动/手动备份：**

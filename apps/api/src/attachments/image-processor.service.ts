@@ -56,7 +56,7 @@ export class ImageProcessorService {
       let original: Buffer;
       let mimeType: ProcessedImage['mimeType'];
       if (meta.format === 'jpeg') {
-        original = await base.clone().jpeg({ mozjpeg: true }).toBuffer();
+        original = await base.clone().jpeg({ quality: 88, mozjpeg: false }).toBuffer();
         mimeType = 'image/jpeg';
       } else if (meta.format === 'png') {
         original = await base.clone().png().toBuffer();

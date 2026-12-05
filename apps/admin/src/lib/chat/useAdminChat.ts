@@ -7,6 +7,7 @@ import type {
   MessageSyncResponse,
 } from '@privatechat/shared';
 import { CHAT_HTTP_SYNC_INTERVAL_MS } from '@privatechat/shared';
+import { prepareImageForUpload } from '../prepare-image-upload.js';
 import type { Socket } from 'socket.io-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiGet, apiPost, apiUpload } from '../api.js';
@@ -226,13 +227,10 @@ export function useAdminChat(
           incomingFrom: 'customer',
         });
       }
-      void (async () => {
-        const conv = await apiGet<AdminConversationResponse>(
-          `/api/a/conversations/${conversationId}`,
-        );
-        applyConversation(conv);
-        void acknowledgeAdminReceipts(conversationId, msg.seq);
-      })();
+      void acknowledgeAdminReceipts(conversationId, msg.seq);
+      void apiGet<AdminConversationResponse>(`/api/a/conversations/${conversationId}`).then(
+        applyConversation,
+      );
     };
 
     socket.on('message:new', onNew);
@@ -325,9 +323,10 @@ export function useAdminChat(
       if (!conversationId || sending) return;
       setSending(true);
       try {
+        const prepared = await prepareImageForUpload(file);
         const { attachmentId } = await apiUpload<{ attachmentId: string }>(
           `/api/a/conversations/${conversationId}/attachments`,
-          file,
+          prepared,
         );
         const msg = await apiPost<ChatMessage>(`/api/a/conversations/${conversationId}/messages`, {
           clientMessageId: crypto.randomUUID(),

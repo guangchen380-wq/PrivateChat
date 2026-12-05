@@ -7,6 +7,7 @@ import type {
   MessageSyncResponse,
 } from '@privatechat/shared';
 import { CHAT_HTTP_SYNC_INTERVAL_MS } from '@privatechat/shared';
+import { prepareImageForUpload } from '../prepare-image-upload.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiGet, apiPost, apiUpload } from '../api.js';
 import { loadPrefs, savePrefs } from '../prefs.js';
@@ -277,9 +278,10 @@ export function useCustomerChat(enabled: boolean, onAuthLost?: () => void) {
       if (sending) return;
       setSending(true);
       try {
+        const prepared = await prepareImageForUpload(file);
         const { attachmentId } = await apiUpload<{ attachmentId: string }>(
           '/api/c/attachments',
-          file,
+          prepared,
         );
         const msg = await apiPost<ChatMessage>('/api/c/messages', {
           clientMessageId: crypto.randomUUID(),

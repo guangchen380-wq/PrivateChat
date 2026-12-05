@@ -8,10 +8,12 @@ function MessageBubble({
   message,
   cursors,
   onOpenImage,
+  imagePriority,
 }: {
   message: ChatMessage;
   cursors: ConversationCursors | undefined;
   onOpenImage: (id: string) => void;
+  imagePriority?: 'high' | 'auto';
 }) {
   const mine = message.senderType === 'customer';
   const status =
@@ -38,8 +40,10 @@ function MessageBubble({
             <img
               src={`/api/c/attachments/${message.attachmentId}?variant=thumb`}
               alt="图片消息"
-              className="max-h-52 rounded-lg"
-              loading="lazy"
+              className="max-h-52 min-h-24 min-w-24 rounded-lg bg-slate-200/80 object-cover"
+              loading="eager"
+              decoding="async"
+              fetchPriority={imagePriority ?? 'auto'}
             />
           </button>
         ) : null}
@@ -82,12 +86,13 @@ export function MessageList(props: {
             加载更早消息
           </button>
         ) : null}
-        {props.messages.map((m) => (
+        {props.messages.map((m, i) => (
           <MessageBubble
             key={m.seq}
             message={m}
             cursors={props.cursors}
             onOpenImage={setLightboxId}
+            imagePriority={i >= props.messages.length - 3 ? 'high' : 'auto'}
           />
         ))}
         <div ref={bottomRef} />
