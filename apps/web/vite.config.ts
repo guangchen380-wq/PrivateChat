@@ -21,7 +21,7 @@ export default defineConfig({
         display_override: ['standalone', 'browser'],
         lang: 'zh-CN',
         scope: '/',
-        start_url: '/',
+        start_url: '/chat',
         prefer_related_applications: false,
         shortcuts: [
           {

@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
+import { AuthSplash } from './AuthSplash.js';
 import { useAuth } from '../providers/AuthProvider.js';
 
 export function RequireAuth({ children }: { children: ReactNode }) {
@@ -7,9 +8,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation();
 
   if (loading) {
-    return (
-      <main className="flex min-h-dvh items-center justify-center text-slate-600">加载中…</main>
-    );
+    return <AuthSplash />;
   }
 
   if (!profile) {

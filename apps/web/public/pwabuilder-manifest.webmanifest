@@ -2,7 +2,7 @@
   "name": "PrivateChat",
   "short_name": "PrivateChat",
   "description": "一对一私密咨询",
-  "start_url": "/",
+  "start_url": "/chat",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { AuthSplash } from '../components/AuthSplash.js';
 import { BrowserHint } from '../components/BrowserHint.js';
 import { InstallPrompt } from '../components/InstallPrompt.js';
 import { useAuth } from '../providers/AuthProvider.js';
@@ -12,12 +13,12 @@ export function LandingPage() {
     if (!loading && profile) navigate('/chat', { replace: true });
   }, [loading, profile, navigate]);
 
-  if (!loading && profile) {
-    return (
-      <main className="mx-auto flex min-h-dvh max-w-xl items-center justify-center px-6 text-sm text-slate-500">
-        正在进入聊天…
-      </main>
-    );
+  if (loading) {
+    return <AuthSplash message="正在验证登录状态…" />;
+  }
+
+  if (profile) {
+    return <AuthSplash message="正在进入聊天…" />;
   }
 
   return (
