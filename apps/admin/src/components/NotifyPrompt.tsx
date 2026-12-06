@@ -22,7 +22,9 @@ export function NotifyPrompt() {
 
   return (
     <aside className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2">
-      <p className="text-sm text-slate-700">页面在后台时，可用系统通知提醒你收到客户新消息。</p>
+      <p className="text-sm text-slate-700">
+        切到后台或主屏幕图标时，需<strong>系统通知</strong>才能响铃/弹窗（请先点右侧开启；仅开「提示音」在前台有效）。
+      </p>
       <div className="flex gap-2">
         <button
           type="button"

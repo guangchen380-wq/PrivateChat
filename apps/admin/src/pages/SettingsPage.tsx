@@ -59,8 +59,12 @@ export function SettingsPage() {
         </label>
       </section>
       <section className="rounded border border-slate-200 p-4">
-        <h2 className="font-medium">系统通知</h2>
+        <h2 className="font-medium">系统通知与后台提醒</h2>
         <p className="mt-1 text-sm text-slate-600">{notificationStatusLabel(notifyPerm)}</p>
+        <p className="mt-2 text-xs leading-relaxed text-slate-500">
+          iPhone 请将 <strong>admin.hongyuanchat.com</strong> 用 Safari「添加到主屏幕」后，在本页申请通知权限并勾选下方选项。
+          按 Home 退到桌面可测弹窗；从多任务划掉后需重新打开（完整锁屏推送尚未支持）。图标数字角标在 iOS 上可能不显示。
+        </p>
         {isNotificationSupported() ? (
           <>
             <label className="mt-2 flex items-center gap-2 text-sm">
@@ -74,7 +78,7 @@ export function SettingsPage() {
                   setNotifyEnabled(on);
                 }}
               />
-              页面在后台时使用系统通知
+              应用在后台时使用系统通知（含已开提示音时的响铃）
             </label>
             {notifyPerm !== 'granted' ? (
               <Button

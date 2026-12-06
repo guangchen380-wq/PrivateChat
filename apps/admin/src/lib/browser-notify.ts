@@ -26,25 +26,35 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
   return Notification.requestPermission();
 }
 
-export function shouldShowBackgroundNotification(notifyEnabled: boolean): boolean {
-  if (!notifyEnabled) return false;
+export function shouldShowBackgroundNotification(
+  notifyEnabled: boolean,
+  soundEnabled: boolean,
+): boolean {
+  if (!notifyEnabled && !soundEnabled) return false;
   if (getNotificationPermission() !== 'granted') return false;
   return document.visibilityState === 'hidden';
 }
 
 export function notifyIncomingChatMessage(
   message: Pick<ChatMessage, 'kind' | 'text' | 'seq' | 'senderType'>,
-  opts: { title: string; notifyEnabled: boolean; incomingFrom: ChatMessage['senderType'] },
+  opts: {
+    title: string;
+    notifyEnabled: boolean;
+    soundEnabled: boolean;
+    incomingFrom: ChatMessage['senderType'];
+  },
 ): void {
   if (message.senderType !== opts.incomingFrom) return;
-  if (!shouldShowBackgroundNotification(opts.notifyEnabled)) return;
+  if (!shouldShowBackgroundNotification(opts.notifyEnabled, opts.soundEnabled)) return;
   if (typeof Notification === 'undefined') return;
 
   const body: string = messageNotificationBody(message.kind, message.text);
   const notification = new Notification(opts.title, {
     body,
-    tag: `pc-msg-${message.seq}`,
-    icon: '/icon.svg',
+    tag: `pc-admin-msg-${message.seq}`,
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    silent: !opts.soundEnabled,
   });
   notification.onclick = () => {
     window.focus();

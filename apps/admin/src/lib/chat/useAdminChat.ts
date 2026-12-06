@@ -12,8 +12,8 @@ import type { Socket } from 'socket.io-client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiGet, apiPost, apiUpload } from '../api.js';
 import { loadPrefs, savePrefs } from '../prefs.js';
-import { notifyIncomingChatMessage } from '../browser-notify.js';
-import { playMessagePing, unlockAudio } from '../notify-sound.js';
+import { alertIncomingCustomerMessage } from '../incoming-alert.js';
+import { unlockAudio } from '../notify-sound.js';
 import { emitDelivered, emitRead, emitViewing, joinConversation } from './admin-socket.js';
 import type { SocketStatus } from './admin-socket.js';
 
@@ -111,15 +111,9 @@ export function useAdminChat(
   }, [applyConversation, acknowledgeAdminReceipts]);
 
   const notifyCustomerMessages = useCallback((known: Set<string>, items: ChatMessage[]) => {
-    const prefs = loadPrefs();
     for (const msg of items) {
-      if (known.has(msg.seq) || msg.senderType !== 'customer') continue;
-      if (prefs.soundEnabled && document.visibilityState === 'visible') playMessagePing();
-      notifyIncomingChatMessage(msg, {
-        title: '运营后台',
-        notifyEnabled: prefs.notifyEnabled,
-        incomingFrom: 'customer',
-      });
+      if (known.has(msg.seq)) continue;
+      alertIncomingCustomerMessage(msg);
     }
   }, []);
 
@@ -218,15 +212,7 @@ export function useAdminChat(
     const onNew = (msg: ChatMessage) => {
       if (msg.conversationId !== conversationId) return;
       ingest([msg]);
-      const prefs = loadPrefs();
-      if (msg.senderType === 'customer') {
-        if (prefs.soundEnabled && document.visibilityState === 'visible') playMessagePing();
-        notifyIncomingChatMessage(msg, {
-          title: '运营后台',
-          notifyEnabled: prefs.notifyEnabled,
-          incomingFrom: 'customer',
-        });
-      }
+      alertIncomingCustomerMessage(msg);
       void acknowledgeAdminReceipts(conversationId, msg.seq);
       void apiGet<AdminConversationResponse>(`/api/a/conversations/${conversationId}`).then(
         applyConversation,
@@ -277,7 +263,6 @@ export function useAdminChat(
   useEffect(() => {
     if (!enabled || !conversationId) return;
     const tick = () => {
-      if (document.visibilityState !== 'visible') return;
       void pullLatest(conversationId);
     };
     const id = setInterval(tick, CHAT_HTTP_SYNC_INTERVAL_MS);

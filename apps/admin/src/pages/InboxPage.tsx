@@ -15,7 +15,11 @@ import { CustomerDetailPanel } from '../components/CustomerDetailPanel.js';
 import { MessageList } from '../components/MessageList.js';
 import { NotifyPrompt } from '../components/NotifyPrompt.js';
 import { SoundPrompt } from '../components/SoundPrompt.js';
+import { syncUnreadAppBadge } from '../lib/app-badge.js';
 import { apiGet } from '../lib/api.js';
+import { alertIncomingCustomerMessage } from '../lib/incoming-alert.js';
+import { loadPrefs } from '../lib/prefs.js';
+import { unlockAudio } from '../lib/notify-sound.js';
 import { connectAdminSocket, type SocketStatus } from '../lib/chat/admin-socket.js';
 import { useAdminChat } from '../lib/chat/useAdminChat.js';
 import { useAdminAuth } from '../providers/AdminAuthProvider.js';
@@ -87,12 +91,14 @@ export function InboxPage() {
 
   useEffect(() => {
     document.title = totalUnread > 0 ? `(${totalUnread}) 运营后台` : '运营后台';
+    syncUnreadAppBadge(totalUnread);
   }, [totalUnread]);
 
   useEffect(() => {
     const socket = connectAdminSocket({
       onStatus: setSocketStatus,
-      onMessageNew: () => {
+      onMessageNew: (msg) => {
+        alertIncomingCustomerMessage(msg);
         void loadList(false);
         void apiGet<{ totalUnread: number }>('/api/a/unread-summary').then((s) =>
           setTotalUnread(s.totalUnread),
@@ -119,7 +125,6 @@ export function InboxPage() {
   /** 收件箱列表与未读数定时补齐（不依赖 Socket）。 */
   useEffect(() => {
     const refresh = () => {
-      if (document.visibilityState !== 'visible') return;
       void loadList(false);
       void apiGet<{ totalUnread: number }>('/api/a/unread-summary').then((s) =>
         setTotalUnread(s.totalUnread),
@@ -138,6 +143,10 @@ export function InboxPage() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [loadList]);
+
+  useEffect(() => {
+    if (loadPrefs().soundEnabled) unlockAudio();
+  }, []);
 
   const [convId, setConvId] = useState<string | null>(null);
 

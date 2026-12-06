@@ -13,6 +13,7 @@ describe('browser-notify (admin)', () => {
   it('shows background notify when granted and hidden', () => {
     vi.stubGlobal('Notification', { permission: 'granted' });
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
-    expect(shouldShowBackgroundNotification(true)).toBe(true);
+    expect(shouldShowBackgroundNotification(true, false)).toBe(true);
+    expect(shouldShowBackgroundNotification(false, true)).toBe(true);
   });
 });
