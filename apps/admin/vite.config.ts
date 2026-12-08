@@ -11,6 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
       manifest: {
+        id: '/',
         name: 'PrivateChat 运营后台',
         short_name: 'PC Admin',
         description: 'PrivateChat 运营管理',
@@ -18,6 +19,7 @@ export default defineConfig({
         background_color: '#ffffff',
         display: 'standalone',
         lang: 'zh-CN',
+        scope: '/',
         start_url: '/',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -28,7 +30,7 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
-        globPatterns: ['**/*.{js,css,html,ico,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,svg,png,woff2,webmanifest}'],
         runtimeCaching: [],
       },
     }),

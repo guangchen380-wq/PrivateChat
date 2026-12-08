@@ -18,7 +18,12 @@ function ManualGuide() {
     return (
       <aside className="border-b border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         <p className="font-medium">添加到主屏幕</p>
-        <p className="mt-1">Safari → 分享 →「添加到主屏幕」。</p>
+        <p className="mt-1 leading-relaxed">
+          必须用 <strong>Safari</strong> 打开<strong>收件箱已加载完成</strong>的页面 → 底部分享 →「添加到主屏幕」→ 名称确认后添加。
+        </p>
+        <p className="mt-2 text-xs text-amber-800">
+          勿用 Chrome/微信。若打开图标显示「0 KB」：删图标 → 在 Safari 地址栏输入 admin.hongyuanchat.com 能正常登录后，再重新添加。
+        </p>
         <button
           type="button"
           className="mt-2 text-amber-800 underline"
@@ -43,7 +48,7 @@ function ManualGuide() {
       <p className="mt-2 text-xs">
         客户聊天站安装说明见{' '}
         <a
-          href="https://chat.hongyuanchat.com/install-help"
+          href="https://chat.hongyuanchat.com/install-help#ios-admin"
           className="underline"
           target="_blank"
           rel="noreferrer"

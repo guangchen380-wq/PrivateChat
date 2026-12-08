@@ -38,10 +38,28 @@ export function InstallHelpPage() {
 
         {isIosUserAgent() ? (
           <section className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-            <p className="font-medium">iPhone / iPad</p>
+            <p className="font-medium">iPhone / iPad（客户聊天站 chat）</p>
             <p className="mt-2">必须用 Safari 打开本站 → 分享 →「添加到主屏幕」。</p>
           </section>
         ) : null}
+
+        <section
+          id="ios-admin"
+          className="mt-6 rounded-lg border border-slate-300 bg-slate-50 p-4 text-sm text-slate-800"
+        >
+          <p className="font-medium">iPhone / iPad（运营后台 admin）</p>
+          <ol className="mt-2 list-decimal space-y-1.5 pl-5 leading-relaxed">
+            <li>
+              用 <strong>Safari</strong> 打开 <strong>https://admin.hongyuanchat.com</strong>（不要用 Chrome、微信）。
+            </li>
+            <li>等到出现登录页或收件箱（能正常操作）再点分享。</li>
+            <li>分享 →「添加到主屏幕」→ 添加。</li>
+            <li>
+              若从图标打开出现「0 KB / 打开方式」：删掉主屏幕图标，在 Safari 重新打开上述网址；仍异常请联系运维在服务器执行{' '}
+              <code className="text-xs">pnpm prod:static</code> 后重试。
+            </li>
+          </ol>
+        </section>
 
         {current ? (
           <section className="mt-6 rounded-lg border-2 border-emerald-500 bg-emerald-50 p-4">
